@@ -1097,6 +1097,65 @@ export const alimentacionRegistros = pgTable(
   ],
 );
 
+export const actaEntregaCategorias = pgTable(
+  "acta_entrega_categorias",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    normalizedName: varchar("normalized_name", { length: 120 }).notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "restrict",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("acta_entrega_categorias_tenant_normalized_name_unique").on(
+      table.tenantId,
+      table.normalizedName,
+    ),
+    index("acta_entrega_categorias_tenant_active_idx").on(table.tenantId, table.isActive),
+  ],
+);
+
+export const actasEntrega = pgTable(
+  "actas_entrega",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id, { onDelete: "restrict" }),
+    adultoMayorId: uuid("adulto_mayor_id")
+      .notNull()
+      .references(() => adultosMayores.id, { onDelete: "restrict" }),
+    categoriaId: uuid("categoria_id")
+      .notNull()
+      .references(() => actaEntregaCategorias.id, { onDelete: "restrict" }),
+    deliveryDate: date("delivery_date", { mode: "string" }).notNull(),
+    description: text("description").notNull(),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    updatedByUserId: uuid("updated_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("actas_entrega_tenant_date_idx").on(table.tenantId, table.deliveryDate),
+    index("actas_entrega_adulto_mayor_idx").on(table.adultoMayorId),
+    index("actas_entrega_categoria_idx").on(table.categoriaId),
+    index("actas_entrega_created_by_user_idx").on(table.createdByUserId),
+    index("actas_entrega_updated_by_user_idx").on(table.updatedByUserId),
+  ],
+);
+
 export const alimentacionFormatoEmissions = pgTable(
   "alimentacion_formato_emissions",
   {

@@ -1,4 +1,5 @@
 export * from "./auth.js";
+export * from "./acta-entrega.js";
 export * from "./adultos-mayores.js";
 export * from "./alimentacion.js";
 export * from "./atenciones-enfermeria.js";

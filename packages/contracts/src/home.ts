@@ -13,6 +13,7 @@ export const homeDashboardShortcutModuleIdValues = [
   "importacion-adultos-mayores",
   "sesiones-grupales",
   "registro-alimentacion",
+  "actas-entrega",
   "gestion-empleados",
   "backoffice",
 ] as const;
