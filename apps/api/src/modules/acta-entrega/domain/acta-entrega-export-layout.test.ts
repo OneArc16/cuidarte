@@ -78,3 +78,15 @@ test("builds the zip filename with the month when present", () => {
   assert.equal(buildActaEntregaZipFilename("2026-12"), "actas-entrega-2026-12.zip");
   assert.equal(buildActaEntregaZipFilename(null), "actas-entrega.zip");
 });
+
+test("keeps every entry inside its categoria folder even with path-like names", () => {
+  const layout = buildActaEntregaZipLayout([
+    { id: "a", ...base, categoriaName: "../../etc", fullName: "a/b" },
+    { id: "b", ...base, categoriaName: "..", fullName: "..\\..\\x" },
+  ]);
+
+  for (const entry of layout) {
+    assert.match(entry.path, /^[^/]+\/[^/]+\.pdf$/);
+    assert.ok(!entry.path.split("/").some((segment) => segment === ".." || segment === "."));
+  }
+});
