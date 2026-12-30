@@ -191,7 +191,7 @@ describe("ActaEntregaExportService", () => {
       Object.keys(zip.files)
         .filter((name) => !name.endsWith("/"))
         .sort(),
-      ["Dotación/101 PERSONA 1 Dotación.pdf", "Salida de campo/102 PERSONA 2 Salida de campo.pdf"],
+      ["Dotación/101 PERSONA 1 Dotación 30-12-2026.pdf", "Salida de campo/102 PERSONA 2 Salida de campo 30-12-2026.pdf"],
     );
     assert.equal(calls.rendered.length, 1);
     assert.match(calls.rendered[0]?.[0] ?? "", /GUAMAL - MAGDALENA/);
@@ -220,7 +220,7 @@ describe("ActaEntregaExportService per person", () => {
     const file = await service.exportZip({ ...query, adultoMayorId: "adulto-x" }, adminUser);
 
     assert.equal(file.contentType, "application/pdf");
-    assert.equal(file.filename, "85160105 ABDALA SAAD Dotación.pdf");
+    assert.equal(file.filename, "85160105 ABDALA SAAD Dotación 30-12-2026.pdf");
     assert.equal(file.buffer.toString(), "pdf-0");
     assert.equal(calls.rendered[0]?.length, 1);
   });
@@ -248,8 +248,8 @@ describe("ActaEntregaExportService per person", () => {
     assert.equal(file.contentType, "application/zip");
     assert.equal(file.filename, "85160105 ABDALA SAAD.zip");
     assert.deepEqual(paths, [
-      "Dotación/85160105 ABDALA SAAD Dotación.pdf",
-      "Salida de campo/85160105 ABDALA SAAD Salida de campo.pdf",
+      "Dotación/85160105 ABDALA SAAD Dotación 30-12-2026.pdf",
+      "Salida de campo/85160105 ABDALA SAAD Salida de campo 30-12-2026.pdf",
     ]);
   });
 

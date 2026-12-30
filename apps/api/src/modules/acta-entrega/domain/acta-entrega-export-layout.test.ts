@@ -14,7 +14,7 @@ const base = {
   deliveryDate: "2026-12-30",
 };
 
-test("lays out one folder per categoria with cedula, uppercase name and categoria", () => {
+test("lays out one folder per categoria with cedula, uppercase name, categoria and date", () => {
   const layout = buildActaEntregaZipLayout([
     { id: "a", ...base },
     {
@@ -29,13 +29,13 @@ test("lays out one folder per categoria with cedula, uppercase name and categori
   assert.deepEqual(
     layout.map((entry) => [entry.id, entry.path]),
     [
-      ["a", "Dotación/85160105 ABDALA SAAD LOPEZ Dotación.pdf"],
-      ["b", "Salida de campo/1 ANA PEREZ Salida de campo.pdf"],
+      ["a", "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 30-12-2026.pdf"],
+      ["b", "Salida de campo/1 ANA PEREZ Salida de campo 30-12-2026.pdf"],
     ],
   );
 });
 
-test("appends the delivery date and then a counter on filename collisions", () => {
+test("includes the delivery date in every name and a counter on collisions", () => {
   const layout = buildActaEntregaZipLayout([
     { id: "a", ...base },
     { id: "b", ...base, deliveryDate: "2026-12-31" },
@@ -46,10 +46,10 @@ test("appends the delivery date and then a counter on filename collisions", () =
   assert.deepEqual(
     layout.map((entry) => entry.path),
     [
-      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación.pdf",
-      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 2026-12-31.pdf",
-      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 2026-12-31 (2).pdf",
-      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 2026-12-31 (3).pdf",
+      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 30-12-2026.pdf",
+      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 31-12-2026.pdf",
+      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 31-12-2026 (2).pdf",
+      "Dotación/85160105 ABDALA SAAD LOPEZ Dotación 31-12-2026 (3).pdf",
     ],
   );
 });
@@ -71,7 +71,7 @@ test("sanitizes path separators and reserved characters but keeps accents", () =
 
   const [entry] = buildActaEntregaZipLayout([{ id: "a", ...base, categoriaName: "A/B\\C" }]);
 
-  assert.equal(entry?.path, "A B C/85160105 ABDALA SAAD LOPEZ A B C.pdf");
+  assert.equal(entry?.path, "A B C/85160105 ABDALA SAAD LOPEZ A B C 30-12-2026.pdf");
 });
 
 test("builds the zip filename with the month when present", () => {

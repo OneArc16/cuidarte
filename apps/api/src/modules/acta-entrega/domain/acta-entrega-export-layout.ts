@@ -40,10 +40,17 @@ export function buildActaEntregaPersonZipFilename(item: {
   return `${sanitizeActaEntregaPathPart(`${item.documentNumber} ${item.fullName.toUpperCase()}`)}.zip`;
 }
 
+/** Formats an ISO `YYYY-MM-DD` date as `DD-MM-YYYY`, matching the date printed in the PDF. */
+function formatFilenameDate(deliveryDate: string): string {
+  const [year, month, day] = deliveryDate.split("-");
+
+  return `${day}-${month}-${year}`;
+}
+
 /**
  * Computes the ZIP path of every acta: one folder per categoria and
- * `<documentNumber> <FULL NAME> <Categoria>.pdf`. Colliding names get the delivery
- * date appended first and then a ` (n)` counter.
+ * `<documentNumber> <FULL NAME> <Categoria> <DD-MM-YYYY>.pdf`. Colliding names
+ * get a ` (n)` counter appended.
  */
 export function buildActaEntregaZipLayout(
   items: readonly ActaEntregaZipLayoutInput[],
@@ -53,25 +60,17 @@ export function buildActaEntregaZipLayout(
   return items.map((item) => {
     const folder = sanitizeActaEntregaPathPart(item.categoriaName);
     const baseName = sanitizeActaEntregaPathPart(
-      `${item.documentNumber} ${item.fullName.toUpperCase()} ${item.categoriaName}`,
+      `${item.documentNumber} ${item.fullName.toUpperCase()} ${item.categoriaName} ${formatFilenameDate(item.deliveryDate)}`,
     );
     const pathFor = (name: string) => `${folder}/${name}.pdf`;
     const isTaken = (name: string) => usedPaths.has(pathFor(name).toLowerCase());
 
     let name = baseName;
+    let counter = 2;
 
-    if (isTaken(name)) {
-      name = `${baseName} ${item.deliveryDate}`;
-    }
-
-    if (isTaken(name)) {
-      const dated = name;
-      let counter = 2;
-
-      do {
-        name = `${dated} (${counter})`;
-        counter += 1;
-      } while (isTaken(name));
+    while (isTaken(name)) {
+      name = `${baseName} (${counter})`;
+      counter += 1;
     }
 
     const path = pathFor(name);

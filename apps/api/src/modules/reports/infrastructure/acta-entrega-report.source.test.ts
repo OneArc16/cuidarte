@@ -114,8 +114,8 @@ describe("ActaEntregaReportSource", () => {
     }
 
     assert.equal(documents.length, 10);
-    assert.equal(documents[0]?.filename, "Dotación/101 PERSONA 1 Dotación.pdf");
-    assert.equal(documents[1]?.filename, "Salida de campo/102 PERSONA 2 Salida de campo.pdf");
+    assert.equal(documents[0]?.filename, "Dotación/101 PERSONA 1 Dotación 30-12-2026.pdf");
+    assert.equal(documents[1]?.filename, "Salida de campo/102 PERSONA 2 Salida de campo 30-12-2026.pdf");
     assert.equal(documents[0]?.contentType, "application/pdf");
     assert.equal(new Set(documents.map((document) => document.filename)).size, 10);
     assert.deepEqual(renderedChunks, [8, 2]);
