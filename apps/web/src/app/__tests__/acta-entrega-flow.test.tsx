@@ -459,4 +459,45 @@ describe("acta de entrega flow", () => {
       screen.queryByRole("button", { name: `Descargar actas de ${actaEntregaFixture.fullName}` }),
     ).not.toBeInTheDocument();
   });
+
+  it("paginates people 20 per page while the bulk download keeps every filter", async () => {
+    const user = userEvent.setup();
+    const actas = Array.from({ length: 25 }, (_, index) => ({
+      ...actaEntregaFixture,
+      id: `0c1d2e3f-4a5b-4c6d-8e7f-0000000000${String(index).padStart(2, "0")}`,
+      adultoMayorId: `1c1d2e3f-4a5b-4c6d-8e7f-0000000000${String(index).padStart(2, "0")}`,
+      documentNumber: `200${index}`,
+      fullName: `Persona Paginada ${String(index + 1).padStart(2, "0")}`,
+    }));
+
+    server.use(http.get(BASE, () => HttpResponse.json({ actas })));
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText("Persona Paginada 01")).toBeInTheDocument();
+    expect(screen.getByText("Persona Paginada 20")).toBeInTheDocument();
+    expect(screen.queryByText("Persona Paginada 21")).not.toBeInTheDocument();
+
+    const pagination = screen.getByRole("navigation", { name: "Paginación de actas de entrega" });
+
+    expect(within(pagination).getByRole("button", { name: "Página anterior" })).toBeDisabled();
+    await user.click(within(pagination).getByRole("button", { name: "Página siguiente" }));
+
+    expect(await screen.findByText("Persona Paginada 21")).toBeInTheDocument();
+    expect(screen.getByText("Persona Paginada 25")).toBeInTheDocument();
+    expect(screen.queryByText("Persona Paginada 01")).not.toBeInTheDocument();
+    expect(within(pagination).getByRole("button", { name: "Página siguiente" })).toBeDisabled();
+  });
+
+  it("hides the pagination when everyone fits in one page", async () => {
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Paginación de actas de entrega" }),
+    ).not.toBeInTheDocument();
+  });
 });

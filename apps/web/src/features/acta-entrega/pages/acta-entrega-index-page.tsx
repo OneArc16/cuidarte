@@ -163,6 +163,7 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
         downloadingAdultoMayorId={downloadingAdultoMayorId}
         isLoading={actasQuery.isLoading}
         records={actasQuery.data?.actas ?? []}
+        resetPageKey={`${search}|${effectiveDeliveryMonth ?? ""}|${listTenantId ?? ""}`}
         showTenantColumn={showTenantFilter}
         onDeleteRecords={handleDeleteRecords}
         onDownloadPerson={(adultoMayorId) => void handleDownloadActas(adultoMayorId)}
