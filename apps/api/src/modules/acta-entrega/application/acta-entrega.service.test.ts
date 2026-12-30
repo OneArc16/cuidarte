@@ -29,6 +29,8 @@ const adminUser: AuthUser = {
   passwordSetByAdmin: true,
 };
 const auditorUser: AuthUser = { ...adminUser, role: "auditor" };
+const directorUser: AuthUser = { ...adminUser, role: "director" };
+const viewerUser: AuthUser = { ...adminUser, role: "medico", permissions: ["actas_entrega.view"] };
 const medicoUser: AuthUser = { ...adminUser, role: "medico" };
 const superAdminUser: AuthUser = { ...adminUser, tenantId: null, role: "super_admin" };
 
@@ -141,7 +143,7 @@ describe("ActaEntregaService", () => {
 
     const actas = await service.listActas(
       { search: "Rosa", deliveryMonth: "2026-04", tenantId: null },
-      auditorUser,
+      viewerUser,
     );
 
     assert.deepEqual(calls.findMany[0], {
@@ -301,7 +303,7 @@ describe("ActaEntregaService", () => {
 
   it("gets an acta in scope or throws not found", async () => {
     const { service } = createService();
-    const detail = await service.getActa(actaId, auditorUser);
+    const detail = await service.getActa(actaId, directorUser);
 
     assert.equal(detail.id, actaId);
     assert.equal(detail.createdAt, "2026-04-24T12:00:00.000Z");
@@ -379,7 +381,7 @@ describe("ActaEntregaService", () => {
       },
     });
 
-    assert.deepEqual(await service.listCategoriaOptions({ tenantId: null }, auditorUser), [
+    assert.deepEqual(await service.listCategoriaOptions({ tenantId: null }, directorUser), [
       { id: categoriaId, name: "Kit de aseo" },
     ]);
     await service.listCategoriaOptions({ tenantId: otherTenantId }, superAdminUser);
@@ -390,6 +392,10 @@ describe("ActaEntregaService", () => {
     );
     await assert.rejects(
       service.listCategoriaOptions({ tenantId: otherTenantId }, adminUser),
+      ForbiddenException,
+    );
+    await assert.rejects(
+      service.listCategoriaOptions({ tenantId: null }, auditorUser),
       ForbiddenException,
     );
     await assert.rejects(

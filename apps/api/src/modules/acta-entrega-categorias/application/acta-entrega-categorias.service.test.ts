@@ -243,9 +243,15 @@ describe("ActaEntregaCategoriasService", () => {
 
     assert.equal((await service.create({ tenantId: null, name: "A" }, editor)).name, "A");
     assert.equal((await service.create({ tenantId: null, name: "B" }, noPermissions)).name, "B");
+    const director = { ...noPermissions, role: "director" } as AuthUser;
+
     assert.equal(
-      (await service.list({ tenantId: null, includeInactive: false }, auditor)).length,
+      (await service.list({ tenantId: null, includeInactive: false }, director)).length,
       2,
+    );
+    await assert.rejects(
+      service.list({ tenantId: null, includeInactive: false }, auditor),
+      ForbiddenException,
     );
     await assert.rejects(
       service.create({ tenantId: null, name: "C" }, auditor),

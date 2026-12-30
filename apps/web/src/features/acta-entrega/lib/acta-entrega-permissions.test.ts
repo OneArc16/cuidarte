@@ -8,7 +8,8 @@ import {
 
 describe("acta de entrega permissions", () => {
   it("falls back to roles without loaded permissions", () => {
-    expect(canOpenActaEntrega({ role: "auditor" })).toBe(true);
+    expect(canOpenActaEntrega({ role: "auditor" })).toBe(false);
+    expect(canOpenActaEntrega({ role: "director" })).toBe(true);
     expect(canManageActaEntrega({ role: "auditor" })).toBe(false);
     expect(canManageActaEntrega({ role: "director" })).toBe(true);
     expect(canOpenActaEntrega({ role: "medico" })).toBe(false);

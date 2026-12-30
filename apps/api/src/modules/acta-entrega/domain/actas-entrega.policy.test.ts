@@ -29,7 +29,8 @@ const superAdminUser: AuthUser = { ...directorUser, tenantId: null, role: "super
 
 describe("acta de entrega policy", () => {
   it("falls back to roles when permissions are not loaded", () => {
-    assert.equal(canAccessActaEntrega(auditorUser), true);
+    assert.equal(canAccessActaEntrega(auditorUser), false);
+    assert.equal(canAccessActaEntrega(directorUser), true);
     assert.equal(canAccessActaEntrega(medicoUser), false);
     assert.equal(canManageActaEntrega(adminUser), true);
     assert.equal(canManageActaEntrega(directorUser), true);
@@ -58,7 +59,8 @@ describe("acta de entrega policy", () => {
 
   it("scopes by tenant and keeps super admin global", () => {
     assert.deepEqual(resolveActaEntregaScope(superAdminUser), { type: "all" });
-    assert.deepEqual(resolveActaEntregaScope(auditorUser), { type: "tenant", tenantId });
+    assert.deepEqual(resolveActaEntregaScope(directorUser), { type: "tenant", tenantId });
+    assert.equal(resolveActaEntregaScope(auditorUser), null);
     assert.equal(resolveActaEntregaScope({ ...directorUser, tenantId: null }), null);
     assert.equal(resolveActaEntregaScope(medicoUser), null);
   });

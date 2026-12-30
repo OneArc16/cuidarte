@@ -5,7 +5,6 @@ import { type UserRole } from "./auth.js";
 export const actaEntregaAccessRoleValues = [
   "super_admin",
   "admin",
-  "auditor",
   "director",
 ] as const satisfies readonly UserRole[];
 
