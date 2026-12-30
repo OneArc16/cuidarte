@@ -561,6 +561,13 @@
       "when": 1798915008806,
       "tag": "0079_report_jobs_acta_categoria",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798915008807,
+      "tag": "0080_actas_entrega_role_permissions",
+      "breakpoints": true
     }
   ]
 }

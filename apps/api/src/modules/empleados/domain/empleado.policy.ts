@@ -39,7 +39,6 @@ export function defaultEmpleadoPermissions(role: UserRole): UserPermission[] {
       "actividades_grupales.view",
       "adultos_mayores.view",
       "alimentacion.view",
-      "actas_entrega.view",
       "atenciones_individuales.view",
       "atenciones_individuales.medical_history",
       "atenciones_enfermeria.view",

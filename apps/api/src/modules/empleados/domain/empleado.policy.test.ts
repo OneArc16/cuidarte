@@ -9,6 +9,8 @@ describe("defaultEmpleadoPermissions", () => {
     assert.ok(defaultEmpleadoPermissions("admin").includes("reportes.export"));
     assert.ok(defaultEmpleadoPermissions("director").includes("reportes.export"));
     assert.ok(!defaultEmpleadoPermissions("auditor").includes("reportes.export"));
+    assert.ok(!defaultEmpleadoPermissions("auditor").includes("actas_entrega.view"));
+    assert.ok(defaultEmpleadoPermissions("director").includes("actas_entrega.view"));
     assert.ok(!defaultEmpleadoPermissions("nutricionista").includes("reportes.export"));
   });
 });
