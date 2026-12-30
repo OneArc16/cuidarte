@@ -436,6 +436,29 @@ export function ActaEntregaBatchForm({
           {isPending ? "Guardando..." : `Guardar ${selectedAdultos.length} actas`}
         </button>
       </div>
+
+      {selectedAdultos.length >= 4 ? (
+        <div className="alimentacion-floating-actions" role="region" aria-label="Acciones del acta">
+          <span>{selectedAdultos.length} adultos</span>
+          <div>
+            <button
+              className="alimentacion-floating-actions__cancel"
+              type="button"
+              onClick={onCancel}
+            >
+              Cancelar
+            </button>
+            <button
+              className="alimentacion-floating-actions__save"
+              type="submit"
+              aria-label="Guardar acta de entrega"
+              disabled={isPending}
+            >
+              {isPending ? "Guardando..." : `Guardar ${selectedAdultos.length} actas`}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </form>
   );
 }

@@ -152,6 +152,45 @@ describe("acta de entrega flow", () => {
     await waitFor(() => expect(visited).toContain("/actas-entrega"));
   });
 
+  it("shows floating save and cancel actions once four adultos are selected", async () => {
+    const user = userEvent.setup();
+    const visited: string[] = [];
+    const adultos = Array.from({ length: 4 }, (_, index) => ({
+      ...actaEntregaAdultoOptionFixture,
+      id: `0b7a5d2e-6c1f-4a8b-9d3e-00000000000${index + 1}`,
+      documentNumber: `1000${index + 1}`,
+      fullName: `Adulto Flotante ${index + 1}`,
+    }));
+
+    server.use(
+      http.get(`${BASE}/adultos-mayores-options`, () =>
+        HttpResponse.json({ adultosMayores: adultos }),
+      ),
+    );
+    renderWithProviders(
+      <Harness
+        initialPath="/actas-entrega/new"
+        user={adminUserFixtureForActas}
+        visited={visited}
+      />,
+    );
+
+    await screen.findByLabelText("Categoría");
+    await user.click(await screen.findByRole("button", { name: /Agregar todos/ }));
+    expect(await screen.findByText("4 ADULTOS")).toBeInTheDocument();
+
+    const floating = screen.getByRole("region", { name: "Acciones del acta" });
+
+    expect(within(floating).getByText("4 adultos")).toBeInTheDocument();
+    expect(
+      within(floating).getByRole("button", { name: "Guardar acta de entrega" }),
+    ).toHaveAttribute("type", "submit");
+
+    await user.click(within(floating).getByRole("button", { name: "Cancelar" }));
+
+    expect(visited).toContain("/actas-entrega");
+  });
+
   it("requires description and at least one adulto before saving", async () => {
     const user = userEvent.setup();
     let posted = false;
