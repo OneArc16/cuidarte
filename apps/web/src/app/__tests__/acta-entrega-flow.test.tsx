@@ -259,7 +259,45 @@ describe("acta de entrega flow", () => {
     });
   });
 
-  it("deletes an acta through the bulk endpoint", async () => {
+  it("groups actas by person and expands them showing each categoria", async () => {
+    const user = userEvent.setup();
+    const secondActa = {
+      ...actaEntregaFixture,
+      id: "5d0c2b8e-3f4a-4c6b-9e1d-7a8b9c0d1e2f",
+      categoriaId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      categoriaName: "Salida de campo",
+      deliveryDate: "2026-12-20",
+      description: "Paseo al parque",
+    };
+
+    server.use(
+      http.get(BASE, () => HttpResponse.json({ actas: [actaEntregaFixture, secondActa] })),
+    );
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    const trigger = await screen.findByRole("button", { name: actaEntregaFixture.fullName });
+
+    expect(screen.getAllByText(actaEntregaFixture.fullName)).toHaveLength(1);
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(actaEntregaFixture.description)).not.toBeInTheDocument();
+
+    await user.click(trigger);
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText(actaEntregaFixture.description)).toBeInTheDocument();
+    expect(screen.getAllByText("Paseo al parque")).toHaveLength(2);
+    expect(screen.getAllByText("Salida de campo").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", {
+        name: `Editar acta de ${actaEntregaFixture.fullName} del día 2026-12-20`,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("deletes the selected actas of a person through the bulk endpoint", async () => {
     const user = userEvent.setup();
     let payload: unknown = null;
 
@@ -274,7 +312,19 @@ describe("acta de entrega flow", () => {
       <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
     );
 
-    await user.click(await screen.findByRole("button", { name: /Eliminar acta de/ }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: `Mostrar actas de ${actaEntregaFixture.fullName}`,
+      }),
+    );
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: `Seleccionar el acta del ${actaEntregaFixture.deliveryDate} de ${actaEntregaFixture.fullName}`,
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: `Eliminar 1 actas de ${actaEntregaFixture.fullName}` }),
+    );
 
     await waitFor(() => expect(payload).toEqual({ recordIds: [actaEntregaFixture.id] }));
   });

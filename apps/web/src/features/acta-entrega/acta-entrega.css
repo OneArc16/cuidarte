@@ -39,13 +39,4 @@
   white-space: nowrap;
 }
 
-.acta-entrega-cell-select {
-  width: 40px;
-}
 
-.acta-entrega-bulk-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}

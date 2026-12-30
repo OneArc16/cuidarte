@@ -1,6 +1,7 @@
 import { type ActaEntregaListItem } from "@cuidarte/contracts";
-import { Pencil, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDown, ListChecks, Pencil, Trash2 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import "../acta-entrega.css";
 
@@ -13,6 +14,15 @@ type ActaEntregaTableProps = {
   onOpenEdit: (recordId: string) => void;
 };
 
+type ActaEntregaGroupedRecord = {
+  id: string;
+  adultoMayorId: string;
+  documentNumber: string;
+  fullName: string;
+  tenantName: string;
+  records: ActaEntregaListItem[];
+};
+
 export function ActaEntregaTable({
   canManage,
   isLoading,
@@ -21,29 +31,98 @@ export function ActaEntregaTable({
   records,
   showTenantColumn,
 }: ActaEntregaTableProps) {
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const deletableIds = records.filter((record) => record.canDelete).map((record) => record.id);
-  const hasDeletable = deletableIds.length > 0;
+  const [expandedGroupIds, setExpandedGroupIds] = useState<Set<string>>(new Set());
+  const [selectedRecordIds, setSelectedRecordIds] = useState<Set<string>>(new Set());
+  const shouldReduceMotion = useReducedMotion();
+  const toggleGroupRows = useCallback((groupId: string) => {
+    setExpandedGroupIds((current) => {
+      const next = new Set(current);
+
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
+
+      return next;
+    });
+  }, []);
+
+  const groupedRecords = useMemo(() => {
+    const groupsByAdulto = new Map<string, ActaEntregaGroupedRecord>();
+
+    for (const record of records) {
+      const existingGroup = groupsByAdulto.get(record.adultoMayorId);
+
+      if (existingGroup !== undefined) {
+        existingGroup.records.push(record);
+        continue;
+      }
+
+      groupsByAdulto.set(record.adultoMayorId, {
+        id: record.adultoMayorId,
+        adultoMayorId: record.adultoMayorId,
+        documentNumber: record.documentNumber,
+        fullName: record.fullName,
+        tenantName: record.tenantName,
+        records: [record],
+      });
+    }
+
+    return Array.from(groupsByAdulto.values())
+      .map((group) => ({
+        ...group,
+        records: [...group.records].sort((left, right) =>
+          right.deliveryDate.localeCompare(left.deliveryDate),
+        ),
+      }))
+      .sort((left, right) =>
+        left.fullName.localeCompare(right.fullName, "es", { sensitivity: "base" }),
+      );
+  }, [records]);
 
   useEffect(() => {
-    const available = new Set(deletableIds);
+    const availableIds = new Set(
+      records.filter((record) => record.canDelete).map((record) => record.id),
+    );
 
-    setSelectedIds((current) => {
-      const next = new Set([...current].filter((id) => available.has(id)));
+    setSelectedRecordIds((current) => {
+      const next = new Set([...current].filter((id) => availableIds.has(id)));
 
       return next.size === current.size ? current : next;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records]);
 
-  function toggle(recordId: string) {
-    setSelectedIds((current) => {
+  function toggleRecordSelection(recordId: string) {
+    setSelectedRecordIds((current) => {
       const next = new Set(current);
 
       if (next.has(recordId)) {
         next.delete(recordId);
       } else {
         next.add(recordId);
+      }
+
+      return next;
+    });
+  }
+
+  function toggleGroupSelection(recordsToToggle: ActaEntregaListItem[]) {
+    const deletableIds = recordsToToggle
+      .filter((record) => record.canDelete)
+      .map((record) => record.id);
+    const areAllSelected =
+      deletableIds.length > 0 && deletableIds.every((id) => selectedRecordIds.has(id));
+
+    setSelectedRecordIds((current) => {
+      const next = new Set(current);
+
+      for (const id of deletableIds) {
+        if (areAllSelected) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
       }
 
       return next;
@@ -64,118 +143,206 @@ export function ActaEntregaTable({
     );
   }
 
-  const allSelected = hasDeletable && deletableIds.every((id) => selectedIds.has(id));
-  const columnCount = 6 + Number(showTenantColumn) + Number(hasDeletable);
+  const columnCount = 7 + Number(showTenantColumn);
 
   return (
-    <>
-      {hasDeletable ? (
-        <div className="acta-entrega-bulk-bar">
-          <button
-            className="alimentacion-row-action alimentacion-row-action--danger"
-            type="button"
-            aria-label={`Eliminar ${selectedIds.size} actas seleccionadas`}
-            data-tooltip={
-              selectedIds.size === 0
-                ? "Selecciona actas para eliminar"
-                : `Eliminar ${selectedIds.size} seleccionadas`
-            }
-            disabled={selectedIds.size === 0}
-            onClick={() => {
-              onDeleteRecords({ recordIds: [...selectedIds] });
-              setSelectedIds(new Set());
-            }}
-          >
-            <Trash2 aria-hidden="true" />
-          </button>
-        </div>
-      ) : null}
-
-      <div className="alimentacion-table-wrap">
-        <table className="alimentacion-table acta-entrega-table">
-          <thead>
+    <div className="alimentacion-table-wrap">
+      <table className="alimentacion-table acta-entrega-table">
+        <thead>
+          <tr>
+            <th scope="col">Cédula</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Fecha</th>
+            <th className="alimentacion-cell-dias-entregados" scope="col">
+              Actas
+            </th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Descripción</th>
+            {showTenantColumn ? <th scope="col">Centro</th> : null}
+            <th scope="col">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {records.length === 0 ? (
             <tr>
-              {hasDeletable ? (
-                <th className="acta-entrega-cell-select" scope="col">
-                  <input
-                    type="checkbox"
-                    aria-label="Seleccionar todas las actas"
-                    checked={allSelected}
-                    onChange={() => setSelectedIds(allSelected ? new Set() : new Set(deletableIds))}
-                  />
-                </th>
-              ) : null}
-              {showTenantColumn ? <th scope="col">Centro</th> : null}
-              <th scope="col">Documento</th>
-              <th scope="col">Nombre</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Categoría</th>
-              <th scope="col">Descripción</th>
-              <th scope="col">Acción</th>
+              <td colSpan={columnCount}>No hay actas de entrega para los filtros actuales.</td>
             </tr>
-          </thead>
-          <tbody>
-            {records.length === 0 ? (
-              <tr>
-                <td colSpan={columnCount}>No hay actas de entrega para los filtros actuales.</td>
-              </tr>
-            ) : (
-              records.map((record) => (
-                <tr key={record.id}>
-                  {hasDeletable ? (
-                    <td className="acta-entrega-cell-select">
-                      {record.canDelete ? (
-                        <input
-                          type="checkbox"
-                          aria-label={`Seleccionar acta de ${record.fullName}`}
-                          checked={selectedIds.has(record.id)}
-                          onChange={() => toggle(record.id)}
-                        />
-                      ) : null}
+          ) : (
+            groupedRecords.map((group) => {
+              const latestRecord = group.records[0];
+
+              if (latestRecord === undefined) {
+                return null;
+              }
+
+              const isExpanded = expandedGroupIds.has(group.id);
+              const detailRowsRegionId = `acta-entrega-registros-${group.id}`;
+              const categoriaNames = [
+                ...new Set(group.records.map((record) => record.categoriaName)),
+              ].join(", ");
+              const deletableRecords = group.records.filter((record) => record.canDelete);
+              const selectedIds = deletableRecords
+                .filter((record) => selectedRecordIds.has(record.id))
+                .map((record) => record.id);
+              const areAllSelected =
+                deletableRecords.length > 0 && selectedIds.length === deletableRecords.length;
+
+              return (
+                <Fragment key={group.id}>
+                  <tr className={`alimentacion-group-row ${isExpanded ? "is-expanded" : ""}`}>
+                    <td>{group.documentNumber}</td>
+                    <td className="alimentacion-cell-name">
+                      <button
+                        className="alimentacion-record-trigger"
+                        type="button"
+                        aria-controls={detailRowsRegionId}
+                        aria-expanded={isExpanded}
+                        data-tooltip="Mostrar actas del adulto mayor"
+                        onClick={() => toggleGroupRows(group.id)}
+                      >
+                        <strong>{group.fullName}</strong>
+                      </button>
                     </td>
-                  ) : null}
-                  {showTenantColumn ? <td>{record.tenantName}</td> : null}
-                  <td>{record.documentNumber}</td>
-                  <td className="alimentacion-cell-name">
-                    <strong>{record.fullName}</strong>
-                  </td>
-                  <td>{record.deliveryDate}</td>
-                  <td>{record.categoriaName}</td>
-                  <td className="acta-entrega-cell-description" title={record.description}>
-                    {record.description}
-                  </td>
-                  <td>
-                    <div className="alimentacion-table-row-actions">
-                      {canManage ? (
+                    <td>{latestRecord.deliveryDate}</td>
+                    <td className="alimentacion-cell-dias-entregados">
+                      <strong>{group.records.length}</strong>
+                    </td>
+                    <td>{categoriaNames}</td>
+                    <td className="acta-entrega-cell-description" title={latestRecord.description}>
+                      {latestRecord.description}
+                    </td>
+                    {showTenantColumn ? <td>{group.tenantName}</td> : null}
+                    <td>
+                      <div className="alimentacion-table-row-actions">
+                        {deletableRecords.length > 0 ? (
+                          <>
+                            <button
+                              className="alimentacion-row-action alimentacion-row-action--select"
+                              type="button"
+                              aria-label={`${areAllSelected ? "Quitar selección de" : "Seleccionar todas las"} actas de ${group.fullName}`}
+                              data-tooltip={
+                                areAllSelected ? "Quitar selección" : "Seleccionar todas las actas"
+                              }
+                              onClick={() => toggleGroupSelection(group.records)}
+                            >
+                              <ListChecks aria-hidden="true" />
+                            </button>
+                            <button
+                              className="alimentacion-row-action alimentacion-row-action--danger"
+                              type="button"
+                              aria-label={`Eliminar ${selectedIds.length} actas de ${group.fullName}`}
+                              data-tooltip={
+                                selectedIds.length === 0
+                                  ? "Selecciona actas para eliminar"
+                                  : `Eliminar ${selectedIds.length} actas seleccionadas`
+                              }
+                              disabled={selectedIds.length === 0}
+                              onClick={() => {
+                                onDeleteRecords({ recordIds: selectedIds });
+                                setSelectedRecordIds((current) => {
+                                  const next = new Set(current);
+
+                                  for (const id of selectedIds) next.delete(id);
+
+                                  return next;
+                                });
+                              }}
+                            >
+                              <Trash2 aria-hidden="true" />
+                            </button>
+                          </>
+                        ) : null}
                         <button
-                          className="alimentacion-row-action"
+                          className="alimentacion-row-action alimentacion-row-action--toggle"
                           type="button"
-                          aria-label={`Editar acta de ${record.fullName}`}
-                          data-tooltip="Editar"
-                          onClick={() => onOpenEdit(record.id)}
+                          aria-controls={detailRowsRegionId}
+                          aria-expanded={isExpanded}
+                          aria-label={`${isExpanded ? "Ocultar" : "Mostrar"} actas de ${group.fullName}`}
+                          data-tooltip={isExpanded ? "Ocultar actas" : "Mostrar actas"}
+                          onClick={() => toggleGroupRows(group.id)}
                         >
-                          <Pencil aria-hidden="true" />
+                          <motion.span
+                            className="alimentacion-toggle-icon"
+                            initial={false}
+                            animate={{ rotate: isExpanded ? 180 : 0 }}
+                            transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                          >
+                            <ChevronDown aria-hidden="true" />
+                          </motion.span>
                         </button>
-                      ) : null}
-                      {record.canDelete ? (
-                        <button
-                          className="alimentacion-row-action alimentacion-row-action--danger"
-                          type="button"
-                          aria-label={`Eliminar acta de ${record.fullName}`}
-                          data-tooltip="Eliminar"
-                          onClick={() => onDeleteRecords({ recordIds: [record.id] })}
-                        >
-                          <Trash2 aria-hidden="true" />
-                        </button>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <AnimatePresence initial={false}>
+                    {isExpanded
+                      ? group.records.map((record, index) => (
+                          <motion.tr
+                            key={record.id}
+                            className={`alimentacion-detail-row ${index === 0 ? "alimentacion-detail-row--first" : ""}`}
+                            id={index === 0 ? detailRowsRegionId : undefined}
+                            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                            transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
+                          >
+                            <td>{record.documentNumber}</td>
+                            <td className="alimentacion-cell-name">
+                              <strong>{record.fullName}</strong>
+                            </td>
+                            <td>{record.deliveryDate}</td>
+                            <td
+                              aria-label="Detalle por acta"
+                              className="alimentacion-cell-dias-entregados"
+                            >
+                              —
+                            </td>
+                            <td>{record.categoriaName}</td>
+                            <td
+                              className="acta-entrega-cell-description"
+                              title={record.description}
+                            >
+                              {record.description}
+                            </td>
+                            {showTenantColumn ? <td>{record.tenantName}</td> : null}
+                            <td>
+                              <div className="alimentacion-table-row-actions">
+                                {record.canDelete ? (
+                                  <label
+                                    className="alimentacion-detail-select"
+                                    title="Seleccionar acta para eliminar"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedRecordIds.has(record.id)}
+                                      aria-label={`Seleccionar el acta del ${record.deliveryDate} de ${record.fullName}`}
+                                      onChange={() => toggleRecordSelection(record.id)}
+                                    />
+                                  </label>
+                                ) : null}
+                                {canManage ? (
+                                  <button
+                                    className="alimentacion-row-action"
+                                    type="button"
+                                    aria-label={`Editar acta de ${record.fullName} del día ${record.deliveryDate}`}
+                                    data-tooltip="Editar acta"
+                                    onClick={() => onOpenEdit(record.id)}
+                                  >
+                                    <Pencil aria-hidden="true" />
+                                  </button>
+                                ) : null}
+                              </div>
+                            </td>
+                          </motion.tr>
+                        ))
+                      : null}
+                  </AnimatePresence>
+                </Fragment>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 }
