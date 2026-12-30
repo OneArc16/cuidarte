@@ -1,16 +1,19 @@
 import { type ActaEntregaListItem } from "@cuidarte/contracts";
-import { ChevronDown, ListChecks, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, Download, ListChecks, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 
 import "../acta-entrega.css";
 
 type ActaEntregaTableProps = {
+  canExport: boolean;
   canManage: boolean;
+  downloadingAdultoMayorId: string | null;
   isLoading: boolean;
   records: ActaEntregaListItem[];
   showTenantColumn: boolean;
   onDeleteRecords: (params: { recordIds: string[] }) => void;
+  onDownloadPerson: (adultoMayorId: string) => void;
   onOpenEdit: (recordId: string) => void;
 };
 
@@ -24,9 +27,12 @@ type ActaEntregaGroupedRecord = {
 };
 
 export function ActaEntregaTable({
+  canExport,
   canManage,
+  downloadingAdultoMayorId,
   isLoading,
   onDeleteRecords,
+  onDownloadPerson,
   onOpenEdit,
   records,
   showTenantColumn,
@@ -209,6 +215,30 @@ export function ActaEntregaTable({
                     {showTenantColumn ? <td>{group.tenantName}</td> : null}
                     <td>
                       <div className="alimentacion-table-row-actions">
+                        {canExport ? (
+                          <button
+                            className="alimentacion-row-action alimentacion-row-action--export"
+                            type="button"
+                            aria-label={
+                              downloadingAdultoMayorId === group.adultoMayorId
+                                ? `Descargando actas de ${group.fullName}`
+                                : `Descargar actas de ${group.fullName}`
+                            }
+                            data-tooltip={
+                              downloadingAdultoMayorId === group.adultoMayorId
+                                ? "Descargando actas..."
+                                : "Descargar actas"
+                            }
+                            disabled={downloadingAdultoMayorId === group.adultoMayorId}
+                            onClick={() => onDownloadPerson(group.adultoMayorId)}
+                          >
+                            {downloadingAdultoMayorId === group.adultoMayorId ? (
+                              <LoaderCircle aria-hidden="true" className="alimentacion-spin" />
+                            ) : (
+                              <Download aria-hidden="true" />
+                            )}
+                          </button>
+                        ) : null}
                         {deletableRecords.length > 0 ? (
                           <>
                             <button

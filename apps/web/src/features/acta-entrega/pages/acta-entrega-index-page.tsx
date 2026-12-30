@@ -61,16 +61,22 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
   const deleteMutation = useDeleteActasEntregaMutation();
   const canExportActas = canExportActaEntrega(user);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadingAdultoMayorId, setDownloadingAdultoMayorId] = useState<string | null>(null);
   const hasActas = (actasQuery.data?.actas.length ?? 0) > 0;
 
-  async function handleDownloadActas() {
-    setIsDownloading(true);
+  async function handleDownloadActas(adultoMayorId: string | null = null) {
+    if (adultoMayorId === null) {
+      setIsDownloading(true);
+    } else {
+      setDownloadingAdultoMayorId(adultoMayorId);
+    }
 
     try {
       const file = await downloadActasEntregaZip({
         search,
         deliveryMonth: effectiveDeliveryMonth,
         tenantId: listTenantId,
+        adultoMayorId,
       });
 
       downloadBlob(file.blob, file.filename);
@@ -79,7 +85,11 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
         resolveActaEntregaApiError(error) ?? "No fue posible descargar las actas de entrega.",
       );
     } finally {
-      setIsDownloading(false);
+      if (adultoMayorId === null) {
+        setIsDownloading(false);
+      } else {
+        setDownloadingAdultoMayorId(null);
+      }
     }
   }
 
@@ -120,7 +130,7 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
           canExportActas ? (
             <div className="module-report-actions">
               <button
-                className="icon-action report-export-button"
+                className="alimentacion-zip-action"
                 type="button"
                 aria-label="Descargar actas"
                 data-tooltip="Descargar actas"
@@ -148,11 +158,14 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
       ) : null}
 
       <ActaEntregaTable
+        canExport={canExportActas}
         canManage={canManageRecords}
+        downloadingAdultoMayorId={downloadingAdultoMayorId}
         isLoading={actasQuery.isLoading}
         records={actasQuery.data?.actas ?? []}
         showTenantColumn={showTenantFilter}
         onDeleteRecords={handleDeleteRecords}
+        onDownloadPerson={(adultoMayorId) => void handleDownloadActas(adultoMayorId)}
         onOpenEdit={(recordId) => navigate(buildActaEntregaEditPath(recordId))}
       />
 

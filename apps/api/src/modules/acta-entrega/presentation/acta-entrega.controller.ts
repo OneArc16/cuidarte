@@ -27,6 +27,7 @@ import {
   actaEntregaCategoriaOptionsQuerySchema,
   actaEntregaCategoriaOptionsResponseSchema,
   actaEntregaDetailSchema,
+  actaEntregaExportQuerySchema,
   actaEntregaListQuerySchema,
   actaEntregaListResponseSchema,
   actaEntregaTenantOptionsResponseSchema,
@@ -39,6 +40,7 @@ import {
 } from "@cuidarte/contracts";
 import { z } from "zod";
 
+import { buildContentDisposition } from "../../../common/content-disposition";
 import { parseZodSchema } from "../../../common/parse-zod-schema";
 import { type AuthenticatedRequest } from "../../auth/authenticated-request";
 import { SessionGuard } from "../../auth/session.guard";
@@ -73,17 +75,17 @@ export class ActaEntregaController {
   @ApiForbiddenResponse({ description: "El usuario no tiene permisos para exportar actas." })
   @ApiNotFoundResponse({ description: "No hay actas para descargar." })
   @ApiUnauthorizedResponse({ description: "Sesion requerida." })
-  @ApiProduces("application/zip")
+  @ApiProduces("application/zip", "application/pdf")
   async exportActas(
     @Query() query: unknown,
     @Req() request: AuthenticatedRequest,
     @Res() reply: FastifyReply,
   ) {
-    const parsedQuery = parseZodSchema(actaEntregaListQuerySchema, query);
+    const parsedQuery = parseZodSchema(actaEntregaExportQuerySchema, query);
     const file = await this.actaEntregaExportService.exportZip(parsedQuery, request.currentUser);
 
     reply.header("Content-Type", file.contentType);
-    reply.header("Content-Disposition", `attachment; filename="${file.filename}"`);
+    reply.header("Content-Disposition", buildContentDisposition("attachment", file.filename));
 
     return reply.send(file.buffer);
   }

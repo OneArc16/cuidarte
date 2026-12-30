@@ -33,6 +33,13 @@ export function buildActaEntregaZipFilename(deliveryMonth: string | null): strin
     : `${sanitizeActaEntregaPathPart(`actas-entrega-${deliveryMonth}`)}.zip`;
 }
 
+export function buildActaEntregaPersonZipFilename(item: {
+  documentNumber: string;
+  fullName: string;
+}): string {
+  return `${sanitizeActaEntregaPathPart(`${item.documentNumber} ${item.fullName.toUpperCase()}`)}.zip`;
+}
+
 /**
  * Computes the ZIP path of every acta: one folder per categoria and
  * `<documentNumber> <FULL NAME> <Categoria>.pdf`. Colliding names get the delivery

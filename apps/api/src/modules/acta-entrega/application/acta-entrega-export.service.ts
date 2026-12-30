@@ -2,7 +2,7 @@ import {
   ACTA_ENTREGA_EXPORT_EMPTY_MESSAGE,
   ACTA_ENTREGA_EXPORT_MAX_RECORDS,
   ACTA_ENTREGA_EXPORT_TOO_MANY_MESSAGE,
-  type ActaEntregaListQuery,
+  type ActaEntregaExportQuery,
   type AuthUser,
 } from "@cuidarte/contracts";
 import {
@@ -21,6 +21,7 @@ import {
   type ActaEntregaPdfRenderer,
 } from "../domain/acta-entrega-pdf.ports";
 import {
+  buildActaEntregaPersonZipFilename,
   buildActaEntregaZipFilename,
   buildActaEntregaZipLayout,
 } from "../domain/acta-entrega-export-layout";
@@ -50,12 +51,20 @@ export class ActaEntregaExportService {
     private readonly pdfAssets: ActaEntregaPdfAssets,
   ) {}
 
-  async exportZip(query: ActaEntregaListQuery, actor: AuthUser): Promise<ExportedActasEntregaZip> {
+  async exportZip(
+    query: ActaEntregaExportQuery,
+    actor: AuthUser,
+  ): Promise<ExportedActasEntregaZip> {
     if (!canExportActaEntrega(actor)) {
       throw new ForbiddenException("No tienes permisos para descargar actas de entrega.");
     }
 
-    const records = await this.actaEntregaService.findAccessibleRecords(query, actor);
+    const adultoMayorId = query.adultoMayorId ?? null;
+    const accessibleRecords = await this.actaEntregaService.findAccessibleRecords(query, actor);
+    const records =
+      adultoMayorId === null
+        ? accessibleRecords
+        : accessibleRecords.filter((record) => record.adultoMayorId === adultoMayorId);
 
     if (records.length === 0) {
       throw new NotFoundException(ACTA_ENTREGA_EXPORT_EMPTY_MESSAGE);
@@ -100,13 +109,14 @@ export class ActaEntregaExportService {
     });
     const pdfs = await this.pdfRenderer.renderMany(htmlDocuments);
     const layout = buildActaEntregaZipLayout(records);
+    const singlePersonPdf = adultoMayorId !== null && records.length === 1 ? pdfs[0] : undefined;
     const zip = new JSZip();
 
     layout.forEach((entry, index) => {
       zip.file(entry.path, pdfs[index] ?? Buffer.alloc(0));
     });
 
-    const buffer = Buffer.from(await zip.generateAsync({ type: "nodebuffer" }));
+    const buffer = singlePersonPdf ?? Buffer.from(await zip.generateAsync({ type: "nodebuffer" }));
 
     await this.actaEntregaRepository.createExportAudit({
       actorUserId: actor.id,
@@ -117,10 +127,25 @@ export class ActaEntregaExportService {
       tenantIds,
     });
 
+    if (singlePersonPdf !== undefined) {
+      const pdfPath = layout[0]?.path ?? "acta-entrega.pdf";
+
+      return {
+        buffer,
+        contentType: "application/pdf",
+        filename: pdfPath.slice(pdfPath.lastIndexOf("/") + 1),
+      };
+    }
+
+    const firstRecord = records[0];
+
     return {
       buffer,
       contentType: "application/zip",
-      filename: buildActaEntregaZipFilename(query.deliveryMonth),
+      filename:
+        adultoMayorId !== null && firstRecord !== undefined
+          ? buildActaEntregaPersonZipFilename(firstRecord)
+          : buildActaEntregaZipFilename(query.deliveryMonth),
     };
   }
 }

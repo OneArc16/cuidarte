@@ -408,4 +408,55 @@ describe("acta de entrega flow", () => {
     );
     errorSpy.mockRestore();
   });
+
+  it("downloads the actas of one person from its row and styles the bulk button like alimentacion", async () => {
+    const requestedUrls: string[] = [];
+
+    server.use(
+      http.get(`${BASE}/export.zip`, ({ request }) => {
+        requestedUrls.push(request.url);
+
+        return new HttpResponse("pdf", {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition":
+              "attachment; filename=\"1 ROSA Dotacion.pdf\"; filename*=UTF-8''1%20ROSA%20Dotaci%C3%B3n.pdf",
+          },
+        });
+      }),
+    );
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Descargar actas" })).toHaveClass(
+      "alimentacion-zip-action",
+    );
+
+    const personButton = screen.getByRole("button", {
+      name: `Descargar actas de ${actaEntregaFixture.fullName}`,
+    });
+
+    expect(personButton).toHaveClass("alimentacion-row-action--export");
+    await userEvent.click(personButton);
+
+    await waitFor(() => expect(requestedUrls).toHaveLength(1));
+
+    const url = new URL(requestedUrls[0] ?? "");
+
+    expect(url.searchParams.get("adultoMayorId")).toBe(actaEntregaFixture.adultoMayorId);
+    expect(url.searchParams.get("deliveryMonth")).toMatch(/^\d{4}-\d{2}$/);
+  });
+
+  it("hides the per-person download without the export permission", async () => {
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={auditorUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: `Descargar actas de ${actaEntregaFixture.fullName}` }),
+    ).not.toBeInTheDocument();
+  });
 });

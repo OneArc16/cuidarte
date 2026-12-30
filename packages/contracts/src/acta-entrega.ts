@@ -113,6 +113,10 @@ export const actaEntregaListQuerySchema = z.object({
   tenantId: nullableTenantIdSchema.optional().default(null),
 });
 
+export const actaEntregaExportQuerySchema = actaEntregaListQuerySchema.extend({
+  adultoMayorId: nullableInputSchema.pipe(z.uuid().nullable()).optional().default(null),
+});
+
 export const actaEntregaAdultoOptionsQuerySchema = z.object({
   search: nullableSearchSchema.optional().default(null),
   deliveryDate: actaEntregaDateSchema,
@@ -240,6 +244,12 @@ export type ActaEntregaCategoriasListResponse = z.infer<
 >;
 export type ActaEntregaCategoriaResponse = z.infer<typeof actaEntregaCategoriaResponseSchema>;
 export type ActaEntregaListQuery = z.infer<typeof actaEntregaListQuerySchema>;
+export type ActaEntregaExportQuery = Omit<
+  z.infer<typeof actaEntregaExportQuerySchema>,
+  "adultoMayorId"
+> & {
+  adultoMayorId?: string | null;
+};
 export type ActaEntregaAdultoOptionsQuery = z.infer<typeof actaEntregaAdultoOptionsQuerySchema>;
 export type ActaEntregaCategoriaOptionsQuery = z.infer<
   typeof actaEntregaCategoriaOptionsQuerySchema

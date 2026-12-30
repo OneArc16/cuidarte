@@ -202,3 +202,59 @@ describe("ActaEntregaExportService", () => {
     ]);
   });
 });
+
+describe("ActaEntregaExportService per person", () => {
+  const query = { search: null, deliveryMonth: "2026-12", tenantId: null };
+
+  it("returns the single PDF directly when the person has one acta", async () => {
+    const { service, calls } = setup([
+      record(1, { adultoMayorId: "adulto-x", documentNumber: "85160105", fullName: "Abdala Saad" }),
+      record(2),
+    ]);
+
+    const file = await service.exportZip({ ...query, adultoMayorId: "adulto-x" }, adminUser);
+
+    assert.equal(file.contentType, "application/pdf");
+    assert.equal(file.filename, "85160105 ABDALA SAAD Dotación.pdf");
+    assert.equal(file.buffer.toString(), "pdf-0");
+    assert.equal(calls.rendered[0]?.length, 1);
+  });
+
+  it("returns a ZIP with one folder per categoria for that person only", async () => {
+    const { service } = setup([
+      record(1, { adultoMayorId: "adulto-x", documentNumber: "85160105", fullName: "Abdala Saad" }),
+      record(2, {
+        id: "acta-2b",
+        adultoMayorId: "adulto-x",
+        documentNumber: "85160105",
+        fullName: "Abdala Saad",
+        categoriaName: "Salida de campo",
+      }),
+      record(3),
+    ]);
+
+    const file = await service.exportZip({ ...query, adultoMayorId: "adulto-x" }, adminUser);
+    const zip = await JSZip.loadAsync(file.buffer);
+    const paths = Object.values(zip.files)
+      .filter((entry) => !entry.dir)
+      .map((entry) => entry.name)
+      .sort();
+
+    assert.equal(file.contentType, "application/zip");
+    assert.equal(file.filename, "85160105 ABDALA SAAD.zip");
+    assert.deepEqual(paths, [
+      "Dotación/85160105 ABDALA SAAD Dotación.pdf",
+      "Salida de campo/85160105 ABDALA SAAD Salida de campo.pdf",
+    ]);
+  });
+
+  it("fails with the empty message when the person has no accessible actas", async () => {
+    const { service } = setup([record(1)]);
+
+    await assert.rejects(
+      service.exportZip({ ...query, adultoMayorId: "adulto-missing" }, adminUser),
+      (error: unknown) =>
+        error instanceof NotFoundException && error.message === ACTA_ENTREGA_EXPORT_EMPTY_MESSAGE,
+    );
+  });
+});

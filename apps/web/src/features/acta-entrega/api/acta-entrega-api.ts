@@ -75,12 +75,18 @@ const DEFAULT_EXPORT_FILENAME = "actas-entrega.zip";
 
 /** Downloads the ZIP of actas matching the filters, keeping the server-provided filename. */
 export async function downloadActasEntregaZip(
-  params: ListActasEntregaParams,
+  params: ListActasEntregaParams & { adultoMayorId?: string | null },
 ): Promise<ActaEntregaZipDownload> {
-  const queryString = buildListSearchParams(params).toString();
+  const searchParams = buildListSearchParams(params);
+
+  if (params.adultoMayorId !== undefined && params.adultoMayorId !== null) {
+    searchParams.set("adultoMayorId", params.adultoMayorId);
+  }
+
+  const queryString = searchParams.toString();
   const response = await fetch(
     `${getApiBaseUrl()}/${BASE_PATH}/export.zip${queryString === "" ? "" : `?${queryString}`}`,
-    { credentials: "include", headers: { Accept: "application/zip" } },
+    { credentials: "include", headers: { Accept: "application/zip, application/pdf" } },
   );
 
   if (!response.ok) {
@@ -93,9 +99,22 @@ export async function downloadActasEntregaZip(
   };
 }
 
-function parseContentDispositionFilename(header: string | null): string {
-  const match = header === null ? null : /filename="?([^";]+)"?/i.exec(header);
-  const filename = match?.[1]?.trim();
+export function parseContentDispositionFilename(header: string | null): string {
+  if (header === null) {
+    return DEFAULT_EXPORT_FILENAME;
+  }
+
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)?.[1]?.trim();
+
+  if (encoded !== undefined && encoded !== "") {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      // Fall back to the plain filename below.
+    }
+  }
+
+  const filename = /filename="?([^";]+)"?/i.exec(header)?.[1]?.trim();
 
   return filename === undefined || filename === "" ? DEFAULT_EXPORT_FILENAME : filename;
 }

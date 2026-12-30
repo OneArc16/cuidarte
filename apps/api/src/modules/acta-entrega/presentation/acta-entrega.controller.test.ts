@@ -217,12 +217,57 @@ describe("ActaEntregaController", () => {
       reply as never,
     );
 
-    assert.deepEqual(receivedQuery, { search: "Rosa", deliveryMonth: "2026-04", tenantId: null });
+    assert.deepEqual(receivedQuery, {
+      search: "Rosa",
+      deliveryMonth: "2026-04",
+      tenantId: null,
+      adultoMayorId: null,
+    });
     assert.equal(headers["Content-Type"], "application/zip");
     assert.equal(
       headers["Content-Disposition"],
-      'attachment; filename="actas-entrega-2026-04.zip"',
+      "attachment; filename=\"actas-entrega-2026-04.zip\"; filename*=UTF-8''actas-entrega-2026-04.zip",
     );
     assert.equal(sent, buffer);
+  });
+
+  it("passes the person filter and encodes accented filenames", async () => {
+    let receivedQuery: unknown = null;
+    const headers: Record<string, string> = {};
+    const adultoMayorId = "0b7a5d2e-6c1f-4a8b-9d3e-000000000001";
+    const controller = new ActaEntregaController(
+      {} as never,
+      {
+        exportZip: async (query: unknown) => {
+          receivedQuery = query;
+          return {
+            buffer: Buffer.from("pdf"),
+            contentType: "application/pdf",
+            filename: "85160105 ABDALA SAAD Dotación.pdf",
+          };
+        },
+      } as never,
+    );
+    const reply = {
+      header: (name: string, value: string) => {
+        headers[name] = value;
+        return reply;
+      },
+      send: () => reply,
+    };
+
+    await controller.exportActas({ adultoMayorId }, { currentUser } as never, reply as never);
+
+    assert.deepEqual(receivedQuery, {
+      search: null,
+      deliveryMonth: null,
+      tenantId: null,
+      adultoMayorId,
+    });
+    assert.equal(headers["Content-Type"], "application/pdf");
+    assert.equal(
+      headers["Content-Disposition"],
+      "attachment; filename=\"85160105 ABDALA SAAD Dotacion.pdf\"; filename*=UTF-8''85160105%20ABDALA%20SAAD%20Dotaci%C3%B3n.pdf",
+    );
   });
 });
