@@ -1,4 +1,5 @@
 import {
+  actaEntregaAccessRoleValues,
   alimentacionAccessRoleValues,
   atencionEnfermeriaModuleRoleValues,
   hasUserPermission,
@@ -9,6 +10,7 @@ import {
 import {
   BriefcaseBusiness,
   CalendarPlus,
+  ClipboardCheck,
   BarChart3,
   HeartPulse,
   Home,
@@ -24,6 +26,7 @@ import { HOME_PATH } from "@/app/routes/paths";
 import { ATENCIONES_ENFERMERIA_PATH } from "@/features/atenciones-enfermeria/lib/atenciones-enfermeria-paths";
 import { ADULTOS_MAYORES_PATH } from "@/features/adultos-mayores/lib/adultos-mayores-paths";
 import { ADULTOS_MAYORES_IMPORT_PATH } from "@/features/adultos-mayores/lib/adultos-mayores-paths";
+import { ACTAS_ENTREGA_PATH } from "@/features/acta-entrega/lib/acta-entrega-paths";
 import { REGISTRO_ALIMENTACION_PATH } from "@/features/alimentacion/lib/alimentacion-paths";
 import { CREACION_ACTIVIDADES_PATH } from "@/features/actividades-grupales/lib/actividades-grupales-paths";
 import { AJUSTES_PATH } from "@/features/ajustes/lib/ajustes-paths";
@@ -111,6 +114,16 @@ export const HOME_MODULES = [
     summaryLabel: "Registros cargados",
     directAccessDescription: "Registro diario",
     permission: "alimentacion.view",
+  },
+  {
+    id: "actas-entrega",
+    label: "Actas de entrega",
+    icon: ClipboardCheck,
+    path: ACTAS_ENTREGA_PATH,
+    roles: actaEntregaAccessRoleValues,
+    summaryLabel: "Actas registradas",
+    directAccessDescription: "Entregas por categoría",
+    permission: "actas_entrega.view",
   },
   {
     id: "gestion-empleados",

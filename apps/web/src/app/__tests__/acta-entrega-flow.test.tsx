@@ -1,0 +1,242 @@
+import { http, HttpResponse } from "msw";
+import { useState } from "react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { ActaEntregaPage } from "../../features/acta-entrega/pages/acta-entrega-page";
+import { canManageActaEntrega } from "../../features/acta-entrega/lib/acta-entrega-permissions";
+import { actaEntregaHandlers } from "../../test/handlers/acta-entrega.handlers";
+import {
+  actaEntregaAdultoOptionFixture,
+  actaEntregaCategoriaFixture,
+  actaEntregaFixture,
+  actaEntregaSecondAdultoOptionFixture,
+} from "../../test/fixtures/acta-entrega.fixtures";
+import { server } from "../../test/test-server";
+import { renderWithProviders } from "../../test/render-with-providers";
+
+const BASE = "http://localhost:3001/api/actas-entrega";
+
+const adminUserFixtureForActas = {
+  id: "9f75c51f-74ab-40b7-84ef-9e4a93d14af1",
+  tenantId: "7c11e9f0-1bb0-4a59-a1f9-5392ba7e0054",
+  email: "admin@centro-demo.test",
+  fullName: "Admin Centro Demo",
+  role: "admin",
+  passwordSetByAdmin: true,
+} as const;
+const auditorUserFixtureForActas = {
+  ...adminUserFixtureForActas,
+  id: "6f41f9cb-b7bc-4d4b-a9d9-020ea028f787",
+  role: "auditor",
+} as const;
+
+type CreatePayload = {
+  tenantId: string | null;
+  categoriaId: string;
+  deliveryDate: string;
+  description: string;
+  adultoMayorIds: string[];
+};
+
+function Harness({
+  initialPath,
+  user,
+  visited,
+}: {
+  initialPath: string;
+  user: typeof adminUserFixtureForActas | typeof auditorUserFixtureForActas;
+  visited: string[];
+}) {
+  const [path, setPath] = useState(initialPath);
+
+  return (
+    <ActaEntregaPage
+      path={path}
+      user={user as never}
+      navigate={(nextPath) => {
+        visited.push(nextPath);
+        setPath(nextPath);
+      }}
+    />
+  );
+}
+
+describe("acta de entrega flow", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    server.use(...actaEntregaHandlers);
+  });
+
+  it("lists actas and shows the floating add button with its tooltip", async () => {
+    const visited: string[] = [];
+
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={visited} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    expect(screen.getByText(actaEntregaFixture.categoriaName)).toBeInTheDocument();
+    expect(screen.getByText(actaEntregaFixture.description)).toBeInTheDocument();
+
+    const addButton = screen.getByRole("button", { name: "Agregar acta de entrega" });
+
+    expect(addButton).toHaveAttribute("data-tooltip", "Agregar acta de entrega");
+    expect(addButton).toHaveClass("alimentacion-floating-action");
+
+    await userEvent.click(addButton);
+
+    expect(visited).toEqual(["/actas-entrega/new"]);
+    expect(await screen.findByLabelText("Categoría")).toBeInTheDocument();
+  });
+
+  it("hides the add button for read-only users", async () => {
+    expect(canManageActaEntrega(auditorUserFixtureForActas)).toBe(false);
+
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={auditorUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Agregar acta de entrega" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("creates one acta per selected adulto with categoria, date and description", async () => {
+    const user = userEvent.setup();
+    const visited: string[] = [];
+    let payload: CreatePayload | null = null;
+
+    server.use(
+      http.post(BASE, async ({ request }) => {
+        payload = (await request.json()) as CreatePayload;
+
+        return HttpResponse.json({ createdCount: payload.adultoMayorIds.length });
+      }),
+    );
+    renderWithProviders(
+      <Harness
+        initialPath="/actas-entrega/new"
+        user={adminUserFixtureForActas}
+        visited={visited}
+      />,
+    );
+
+    const categoria = await screen.findByLabelText("Categoría");
+
+    await waitFor(() =>
+      expect(
+        within(categoria).getByRole("option", { name: actaEntregaCategoriaFixture.name }),
+      ).toBeInTheDocument(),
+    );
+    await user.selectOptions(categoria, actaEntregaCategoriaFixture.id);
+    await user.type(screen.getByLabelText("Descripción"), "Kit de aseo mensual");
+    await user.click(screen.getByRole("button", { name: /Agregar todos/ }));
+
+    expect(await screen.findByText("2 ADULTOS")).toBeInTheDocument();
+    expect(screen.getByText(actaEntregaAdultoOptionFixture.fullName)).toBeInTheDocument();
+    expect(screen.getByText(actaEntregaSecondAdultoOptionFixture.fullName)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Guardar acta de entrega" }));
+
+    await waitFor(() => expect(payload).not.toBeNull());
+    expect(payload).toEqual({
+      tenantId: adminUserFixtureForActas.tenantId,
+      categoriaId: actaEntregaCategoriaFixture.id,
+      deliveryDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      description: "Kit de aseo mensual",
+      adultoMayorIds: [actaEntregaAdultoOptionFixture.id, actaEntregaSecondAdultoOptionFixture.id],
+    });
+    await waitFor(() => expect(visited).toContain("/actas-entrega"));
+  });
+
+  it("requires description and at least one adulto before saving", async () => {
+    const user = userEvent.setup();
+    let posted = false;
+
+    server.use(
+      http.post(BASE, () => {
+        posted = true;
+
+        return HttpResponse.json({ createdCount: 1 });
+      }),
+    );
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega/new" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    await screen.findByLabelText("Categoría");
+    await user.click(screen.getByRole("button", { name: "Guardar acta de entrega" }));
+
+    expect(await screen.findByText("Selecciona una categoría.")).toBeInTheDocument();
+    expect(screen.getByText("Describe lo que se entregó.")).toBeInTheDocument();
+    expect(posted).toBe(false);
+  });
+
+  it("shows the empty categorias hint", async () => {
+    server.use(http.get(`${BASE}/categoria-options`, () => HttpResponse.json({ categorias: [] })));
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega/new" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(
+      await screen.findByText("No hay categorías activas. Créalas en Ajustes."),
+    ).toBeInTheDocument();
+  });
+
+  it("edits categoria, date and description of an acta", async () => {
+    const user = userEvent.setup();
+    let payload: unknown = null;
+
+    server.use(
+      http.patch(`${BASE}/:id`, async ({ request }) => {
+        payload = await request.json();
+
+        return HttpResponse.json({ ...actaEntregaFixture, ...(payload as object) });
+      }),
+    );
+    renderWithProviders(
+      <Harness
+        initialPath={`/actas-entrega/${actaEntregaFixture.id}/edit`}
+        user={adminUserFixtureForActas}
+        visited={[]}
+      />,
+    );
+
+    const description = await screen.findByLabelText("Descripción");
+
+    await waitFor(() => expect(description).toHaveValue(actaEntregaFixture.description));
+    await user.clear(description);
+    await user.type(description, "Solo jabón");
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    await waitFor(() => expect(payload).not.toBeNull());
+    expect(payload).toEqual({
+      categoriaId: actaEntregaFixture.categoriaId,
+      deliveryDate: actaEntregaFixture.deliveryDate,
+      description: "Solo jabón",
+    });
+  });
+
+  it("deletes an acta through the bulk endpoint", async () => {
+    const user = userEvent.setup();
+    let payload: unknown = null;
+
+    server.use(
+      http.delete(`${BASE}/bulk`, async ({ request }) => {
+        payload = await request.json();
+
+        return HttpResponse.json({ success: true, deletedCount: 1 });
+      }),
+    );
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    await user.click(await screen.findByRole("button", { name: /Eliminar acta de/ }));
+
+    await waitFor(() => expect(payload).toEqual({ recordIds: [actaEntregaFixture.id] }));
+  });
+});

@@ -7,6 +7,8 @@ import { AdultosMayoresPage } from "@/features/adultos-mayores/pages/adultos-may
 import { isAdultosMayoresPath } from "@/features/adultos-mayores/lib/adultos-mayores-paths";
 import { AlimentacionPage } from "@/features/alimentacion/pages/alimentacion-page";
 import { isAlimentacionPath } from "@/features/alimentacion/lib/alimentacion-paths";
+import { ActaEntregaPage } from "@/features/acta-entrega/pages/acta-entrega-page";
+import { isActaEntregaPath } from "@/features/acta-entrega/lib/acta-entrega-paths";
 import { ActividadesGrupalesPage } from "@/features/actividades-grupales/pages/actividades-grupales-page";
 import { isActividadesGrupalesPath } from "@/features/actividades-grupales/lib/actividades-grupales-paths";
 import { AjustesPage } from "@/features/ajustes/pages/ajustes-page";
@@ -48,6 +50,8 @@ export function HomePage({ goBack, navigate, onLogoutSuccess, path, user }: Home
       ? "adultos-mayores"
       : isAlimentacionPath(path)
         ? "registro-alimentacion"
+        : isActaEntregaPath(path)
+          ? "actas-entrega"
         : isAtencionesEnfermeriaPath(path)
           ? "atenciones-enfermeria"
           : isActividadesGrupalesPath(path)
@@ -83,6 +87,8 @@ export function HomePage({ goBack, navigate, onLogoutSuccess, path, user }: Home
               ? "adultos-mayores-title"
               : isAlimentacionPath(path)
                 ? "alimentacion-title"
+                : isActaEntregaPath(path)
+                  ? "acta-entrega-title"
                 : isAtencionesEnfermeriaPath(path)
                   ? "atenciones-enfermeria-title"
                   : isActividadesGrupalesPath(path)
@@ -102,6 +108,8 @@ export function HomePage({ goBack, navigate, onLogoutSuccess, path, user }: Home
           <AdultosMayoresPage path={path} navigate={navigate} user={user} />
         ) : isAlimentacionPath(path) ? (
           <AlimentacionPage path={path} navigate={navigate} user={user} />
+        ) : isActaEntregaPath(path) ? (
+          <ActaEntregaPage path={path} navigate={navigate} user={user} />
         ) : isAtencionesEnfermeriaPath(path) ? (
           <AtencionesEnfermeriaPage path={path} goBack={goBack} navigate={navigate} user={user} />
         ) : isActividadesGrupalesPath(path) ? (

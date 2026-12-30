@@ -2,6 +2,8 @@ import { Module } from "@nestjs/common";
 
 import { AdultosMayoresModule } from "./modules/adultos-mayores/adultos-mayores.module";
 import { AlimentacionModule } from "./modules/alimentacion/alimentacion.module";
+import { ActaEntregaModule } from "./modules/acta-entrega/acta-entrega.module";
+import { ActaEntregaCategoriasModule } from "./modules/acta-entrega-categorias/acta-entrega-categorias.module";
 import { ActividadGrupalTiposModule } from "./modules/actividad-grupal-tipos/actividad-grupal-tipos.module";
 import { ActividadesGrupalesModule } from "./modules/actividades-grupales/actividades-grupales.module";
 import { AtencionesIndividualesModule } from "./modules/atenciones-individuales/atenciones-individuales.module";
@@ -21,6 +23,8 @@ import { UbicacionesModule } from "./modules/ubicaciones/ubicaciones.module";
   imports: [
     AdultosMayoresModule,
     AlimentacionModule,
+    ActaEntregaModule,
+    ActaEntregaCategoriasModule,
     ActividadGrupalTiposModule,
     ActividadesGrupalesModule,
     AtencionesIndividualesModule,

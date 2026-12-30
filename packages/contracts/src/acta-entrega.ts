@@ -42,12 +42,7 @@ function requiredTextSchema(maxLength: number, requiredMessage: string) {
   return z
     .string()
     .transform((value) => value.trim())
-    .pipe(
-      z
-        .string()
-        .min(1, requiredMessage)
-        .max(maxLength, `Máximo ${maxLength} caracteres.`),
-    );
+    .pipe(z.string().min(1, requiredMessage).max(maxLength, `Máximo ${maxLength} caracteres.`));
 }
 
 const booleanQuerySchema = z
@@ -80,11 +75,17 @@ export const actaEntregaCategoriasListQuerySchema = z.object({
 
 export const createActaEntregaCategoriaRequestSchema = z.object({
   tenantId: nullableTenantIdSchema.optional().default(null),
-  name: requiredTextSchema(ACTA_ENTREGA_CATEGORIA_NAME_MAX_LENGTH, "Escribe el nombre de la categoría."),
+  name: requiredTextSchema(
+    ACTA_ENTREGA_CATEGORIA_NAME_MAX_LENGTH,
+    "Escribe el nombre de la categoría.",
+  ),
 });
 
 export const updateActaEntregaCategoriaRequestSchema = z.object({
-  name: requiredTextSchema(ACTA_ENTREGA_CATEGORIA_NAME_MAX_LENGTH, "Escribe el nombre de la categoría."),
+  name: requiredTextSchema(
+    ACTA_ENTREGA_CATEGORIA_NAME_MAX_LENGTH,
+    "Escribe el nombre de la categoría.",
+  ),
 });
 
 export const updateActaEntregaCategoriaStatusRequestSchema = z.object({
@@ -257,9 +258,7 @@ export type ActaEntregaAdultoOptionsResponse = z.infer<
 >;
 export type CreateActaEntregaBatchResponse = z.infer<typeof createActaEntregaBatchResponseSchema>;
 export type DeleteActaEntregaResponse = z.infer<typeof deleteActaEntregaResponseSchema>;
-export type DeleteActaEntregaRecordsRequest = z.infer<
-  typeof deleteActaEntregaRecordsRequestSchema
->;
+export type DeleteActaEntregaRecordsRequest = z.infer<typeof deleteActaEntregaRecordsRequestSchema>;
 export type DeleteActaEntregaRecordsResponse = z.infer<
   typeof deleteActaEntregaRecordsResponseSchema
 >;

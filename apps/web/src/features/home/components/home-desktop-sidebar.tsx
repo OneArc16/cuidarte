@@ -42,6 +42,7 @@ export function HomeDesktopSidebar({
       "sesiones-grupales",
       "atenciones-enfermeria",
       "registro-alimentacion",
+      "actas-entrega",
     ].includes(module.id),
   );
   const managementModules = visibleModules.filter((module) =>

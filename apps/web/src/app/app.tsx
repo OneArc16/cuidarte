@@ -34,6 +34,16 @@ import {
 import { canManageAjustes } from "@/features/ajustes/lib/ajustes-permissions";
 import { isAjustesPath } from "@/features/ajustes/lib/ajustes-paths";
 import {
+  ACTAS_ENTREGA_NEW_PATH,
+  ACTAS_ENTREGA_PATH,
+  getActaEntregaEditIdFromPath,
+  isActaEntregaPath,
+} from "@/features/acta-entrega/lib/acta-entrega-paths";
+import {
+  canManageActaEntrega,
+  canOpenActaEntrega,
+} from "@/features/acta-entrega/lib/acta-entrega-permissions";
+import {
   CREACION_ACTIVIDADES_NEW_PATH,
   CREACION_ACTIVIDADES_PATH,
   getActividadGrupalEditIdFromPath,
@@ -140,6 +150,26 @@ export function App() {
       }
     }
 
+    if (isActaEntregaPath(path)) {
+      if (!canOpenActaEntrega(user)) {
+        navigate(HOME_PATH, { replace: true });
+        return;
+      }
+
+      if (user.role !== "super_admin" && user.tenantId === null) {
+        navigate(HOME_PATH, { replace: true });
+        return;
+      }
+
+      const isActaEntregaWritePath =
+        path === ACTAS_ENTREGA_NEW_PATH || getActaEntregaEditIdFromPath(path) !== null;
+
+      if (!canManageActaEntrega(user) && isActaEntregaWritePath) {
+        navigate(ACTAS_ENTREGA_PATH, { replace: true });
+        return;
+      }
+    }
+
     if (isAtencionesEnfermeriaPath(path)) {
       const nursingHistoryAdultoMayorId = getAtencionesEnfermeriaHistoryAdultoIdFromPath(path);
       const canAccessPath =
@@ -223,6 +253,7 @@ export function App() {
       !isBackofficePath(path) &&
       !isAdultosMayoresPath(path) &&
       !isAlimentacionPath(path) &&
+      !isActaEntregaPath(path) &&
       !isAtencionesEnfermeriaPath(path) &&
       !isActividadesGrupalesPath(path) &&
       !isReportsPath(path) &&
@@ -247,7 +278,9 @@ export function App() {
                 : "Adultos mayores | CuidarTe"
             : isAlimentacionPath(path)
               ? "Registro de alimentacion | CuidarTe"
-              : isAtencionesEnfermeriaPath(path)
+              : isActaEntregaPath(path)
+                ? "Actas de entrega | CuidarTe"
+                : isAtencionesEnfermeriaPath(path)
                 ? getAtencionesEnfermeriaHistoryAdultoIdFromPath(path) !== null
                   ? "Historia de enfermeria | CuidarTe"
                   : "Atenciones de enfermeria | CuidarTe"
