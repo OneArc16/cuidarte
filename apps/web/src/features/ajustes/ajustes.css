@@ -23,6 +23,44 @@
   color: #087257;
 }
 
+.ajustes-page__icon-button--acta-categorias {
+  border-color: #e3cfa6;
+  background: #fbf4e3;
+  color: #8a5a12;
+}
+
+.ajustes-page__icon-button--acta-categorias:hover,
+.ajustes-page__icon-button--acta-categorias:focus-visible {
+  border-color: #cfa45a;
+  background: #f6e8c8;
+  color: #6e460a;
+}
+
+.ajustes-equipos-dialog__tenant {
+  display: grid;
+  gap: 6px;
+}
+
+.ajustes-equipos-dialog__tenant > span {
+  color: #193b31;
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
+.ajustes-equipos-dialog__tenant select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #c9ddd4;
+  border-radius: 9px;
+  background: #fff;
+  color: #18362d;
+}
+
+.ajustes-equipos-dialog__team-name--inactive strong {
+  color: #7b8a84;
+  text-decoration: line-through;
+}
+
 .ajustes-equipos-dialog-backdrop {
   position: fixed;
   z-index: 60;

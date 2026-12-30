@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   BarChart3,
   Check,
+  ClipboardList,
   Info,
   Pencil,
   Plus,
@@ -26,9 +27,11 @@ import { toast } from "sonner";
 import { useActividadGrupalTenantOptionsQuery } from "@/features/actividades-grupales/model/actividades-grupales-queries";
 import { resolveActividadesGrupalesApiError } from "@/features/actividades-grupales/lib/actividades-grupales-formatters";
 import { canManageEmpleadoPermissions } from "@/features/empleados/lib/empleados-permissions";
+import { canManageActaEntregaCategorias } from "@/features/acta-entrega-categorias/lib/acta-entrega-categorias-permissions";
 import { canManageAjustes } from "../lib/ajustes-permissions";
 import { AjustesPermissionsDialog } from "../components/ajustes-permissions-dialog";
 import { AjustesReportChartPermissionsDialog } from "../components/ajustes-report-chart-permissions-dialog";
+import { AjustesActaEntregaCategoriasDialog } from "../components/ajustes-acta-entrega-categorias-dialog";
 import { AjustesEquiposDialog } from "../components/ajustes-equipos-dialog";
 import { AjustesActivityOrganizerPermissionsDialog } from "../components/ajustes-activity-organizer-permissions-dialog";
 import {
@@ -71,6 +74,7 @@ export function AjustesPage({ user }: AjustesPageProps) {
   const [permissionsDialogOpen, setPermissionsDialogOpen] = useState(false);
   const [reportChartPermissionsDialogOpen, setReportChartPermissionsDialogOpen] = useState(false);
   const [equiposDialogOpen, setEquiposDialogOpen] = useState(false);
+  const [actaCategoriasDialogOpen, setActaCategoriasDialogOpen] = useState(false);
   const [organizerPermissionsDialogOpen, setOrganizerPermissionsDialogOpen] = useState(false);
   const isAllTenantsSelected = shouldSelectTenant && selectedTenantId === ALL_TENANTS_VALUE;
   const effectiveTenantId = shouldSelectTenant
@@ -208,6 +212,17 @@ export function AjustesPage({ user }: AjustesPageProps) {
               onClick={() => setEquiposDialogOpen(true)}
             >
               <UsersRound aria-hidden="true" />
+            </button>
+          ) : null}
+          {canManageActaEntregaCategorias(user) ? (
+            <button
+              className="ajustes-page__icon-button ajustes-page__icon-button--acta-categorias"
+              type="button"
+              aria-label="Categorías de actas de entrega"
+              data-tooltip="Categorías de actas de entrega"
+              onClick={() => setActaCategoriasDialogOpen(true)}
+            >
+              <ClipboardList aria-hidden="true" />
             </button>
           ) : null}
           {canManageEmpleadoPermissions(user) ? (
@@ -663,6 +678,12 @@ export function AjustesPage({ user }: AjustesPageProps) {
       ) : null}
       {equiposDialogOpen ? (
         <AjustesEquiposDialog onClose={() => setEquiposDialogOpen(false)} />
+      ) : null}
+      {actaCategoriasDialogOpen ? (
+        <AjustesActaEntregaCategoriasDialog
+          user={user}
+          onClose={() => setActaCategoriasDialogOpen(false)}
+        />
       ) : null}
       {organizerPermissionsDialogOpen ? (
         <AjustesActivityOrganizerPermissionsDialog

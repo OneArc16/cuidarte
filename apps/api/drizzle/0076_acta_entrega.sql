@@ -43,3 +43,10 @@ SELECT "user_id", replace("permission", 'alimentacion.', 'actas_entrega.')
 FROM "user_permissions"
 WHERE "permission" IN ('alimentacion.view', 'alimentacion.create', 'alimentacion.edit', 'alimentacion.delete')
 ON CONFLICT ("user_id", "permission") DO NOTHING;
+--> statement-breakpoint
+-- Default acta categories for every existing centro.
+INSERT INTO "acta_entrega_categorias" ("tenant_id", "name", "normalized_name")
+SELECT "tenants"."id", "defaults"."name", "defaults"."normalized_name"
+FROM "tenants"
+CROSS JOIN (VALUES ('Dotación', 'dotacion'), ('Salida de campo', 'salida de campo')) AS "defaults"("name", "normalized_name")
+ON CONFLICT ("tenant_id", "normalized_name") DO NOTHING;
