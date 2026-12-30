@@ -21,6 +21,7 @@ import {
 } from "@cuidarte/contracts";
 
 import { getApiBaseUrl } from "@/shared/api/api-config";
+import { ApiError } from "@/shared/api/api-error";
 import { fetchJson } from "@/shared/api/fetch-json";
 
 export type ListActasEntregaParams = {
@@ -38,7 +39,7 @@ export type SearchActaEntregaAdultosParams = {
 
 const BASE_PATH = "actas-entrega";
 
-export function listActasEntrega(params: ListActasEntregaParams): Promise<ActaEntregaListResponse> {
+function buildListSearchParams(params: ListActasEntregaParams): URLSearchParams {
   const searchParams = new URLSearchParams();
 
   if (params.search.trim() !== "") {
@@ -53,12 +54,70 @@ export function listActasEntrega(params: ListActasEntregaParams): Promise<ActaEn
     searchParams.set("tenantId", params.tenantId);
   }
 
-  const queryString = searchParams.toString();
+  return searchParams;
+}
+
+export function listActasEntrega(params: ListActasEntregaParams): Promise<ActaEntregaListResponse> {
+  const queryString = buildListSearchParams(params).toString();
 
   return fetchJson(
     `${getApiBaseUrl()}/${BASE_PATH}${queryString === "" ? "" : `?${queryString}`}`,
     actaEntregaListResponseSchema,
   );
+}
+
+export type ActaEntregaZipDownload = {
+  blob: Blob;
+  filename: string;
+};
+
+const DEFAULT_EXPORT_FILENAME = "actas-entrega.zip";
+
+/** Downloads the ZIP of actas matching the filters, keeping the server-provided filename. */
+export async function downloadActasEntregaZip(
+  params: ListActasEntregaParams,
+): Promise<ActaEntregaZipDownload> {
+  const queryString = buildListSearchParams(params).toString();
+  const response = await fetch(
+    `${getApiBaseUrl()}/${BASE_PATH}/export.zip${queryString === "" ? "" : `?${queryString}`}`,
+    { credentials: "include", headers: { Accept: "application/zip" } },
+  );
+
+  if (!response.ok) {
+    throw new ApiError(await resolveDownloadErrorMessage(response), response.status);
+  }
+
+  return {
+    blob: await response.blob(),
+    filename: parseContentDispositionFilename(response.headers.get("Content-Disposition")),
+  };
+}
+
+function parseContentDispositionFilename(header: string | null): string {
+  const match = header === null ? null : /filename="?([^";]+)"?/i.exec(header);
+  const filename = match?.[1]?.trim();
+
+  return filename === undefined || filename === "" ? DEFAULT_EXPORT_FILENAME : filename;
+}
+
+async function resolveDownloadErrorMessage(response: Response): Promise<string> {
+  try {
+    const data: unknown = await response.json();
+
+    if (typeof data === "object" && data !== null && "message" in data) {
+      if (typeof data.message === "string") {
+        return data.message;
+      }
+
+      if (Array.isArray(data.message)) {
+        return data.message.join(" ");
+      }
+    }
+  } catch {
+    // Fall through to the generic message.
+  }
+
+  return "No fue posible descargar las actas de entrega.";
 }
 
 export function listActaEntregaTenantOptions(): Promise<ActaEntregaTenantOptionsResponse> {

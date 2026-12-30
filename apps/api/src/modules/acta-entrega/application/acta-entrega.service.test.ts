@@ -88,6 +88,8 @@ function createService(overrides: Partial<ActaEntregaRepository> = {}) {
       return [record()];
     },
     findById: async () => record(),
+    findTenantPdfProfiles: async () => [],
+    createExportAudit: async () => undefined,
     findTenantOptions: async () => [{ id: tenantId, name: "Centro Demo" }],
     findActiveCategorias: async () => [{ ...categoria(categoriaId, true) }],
     findCategoriaById: async (_tenantId, id) =>

@@ -2,8 +2,10 @@ import {
   type ActaEntregaAdultoOptionRecord,
   type ActaEntregaCategoriaRecord,
   type ActaEntregaRecord,
+  type ActaEntregaTenantPdfProfileRecord,
   type ActaEntregaTenantOptionRecord,
   type CreateActaEntregaBatchCommand,
+  type CreateActaEntregaExportAuditCommand,
   type DeleteActaEntregaCommand,
   type DeleteActasEntregaCommand,
   type FindActaEntregaAdultoMayorByIdQuery,
@@ -18,6 +20,7 @@ export const ACTA_ENTREGA_REPOSITORY = Symbol("ACTA_ENTREGA_REPOSITORY");
 export type ActaEntregaRepository = {
   findMany(query: FindActasEntregaQuery): Promise<ActaEntregaRecord[]>;
   findById(query: FindActaEntregaByIdQuery): Promise<ActaEntregaRecord | null>;
+  findTenantPdfProfiles(tenantIds: string[]): Promise<ActaEntregaTenantPdfProfileRecord[]>;
   findTenantOptions(): Promise<ActaEntregaTenantOptionRecord[]>;
   findActiveCategorias(tenantId: string): Promise<ActaEntregaCategoriaRecord[]>;
   findCategoriaById(
@@ -34,6 +37,7 @@ export type ActaEntregaRepository = {
   findAdultoMayorById(
     query: FindActaEntregaAdultoMayorByIdQuery,
   ): Promise<ActaEntregaAdultoOptionRecord | null>;
+  createExportAudit(command: CreateActaEntregaExportAuditCommand): Promise<void>;
   createMany(command: CreateActaEntregaBatchCommand): Promise<number>;
   update(command: UpdateActaEntregaCommand): Promise<ActaEntregaRecord>;
   delete(command: DeleteActaEntregaCommand): Promise<ActaEntregaRecord | null>;

@@ -2,16 +2,27 @@ import { Module } from "@nestjs/common";
 
 import { DatabaseModule } from "../../database/database.module";
 import { AuthModule } from "../auth/auth.module";
+import { TenantBrandingModule } from "../tenant-branding/tenant-branding.module";
+import { ActaEntregaExportService } from "./application/acta-entrega-export.service";
 import { ActaEntregaService } from "./application/acta-entrega.service";
+import {
+  ACTA_ENTREGA_PDF_ASSETS,
+  ACTA_ENTREGA_PDF_RENDERER,
+} from "./domain/acta-entrega-pdf.ports";
 import { ACTA_ENTREGA_REPOSITORY } from "./domain/acta-entrega.repository";
+import { FileActaEntregaPdfAssets } from "./infrastructure/acta-entrega-pdf-assets";
 import { DrizzleActaEntregaRepository } from "./infrastructure/drizzle-acta-entrega.repository";
+import { PlaywrightActaEntregaPdfRenderer } from "./infrastructure/playwright-acta-entrega-pdf.renderer";
 import { ActaEntregaController } from "./presentation/acta-entrega.controller";
 
 @Module({
-  imports: [AuthModule, DatabaseModule],
+  imports: [AuthModule, DatabaseModule, TenantBrandingModule],
   controllers: [ActaEntregaController],
   providers: [
     ActaEntregaService,
+    ActaEntregaExportService,
+    { provide: ACTA_ENTREGA_PDF_RENDERER, useClass: PlaywrightActaEntregaPdfRenderer },
+    { provide: ACTA_ENTREGA_PDF_ASSETS, useClass: FileActaEntregaPdfAssets },
     {
       provide: ACTA_ENTREGA_REPOSITORY,
       useClass: DrizzleActaEntregaRepository,

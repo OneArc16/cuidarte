@@ -18,9 +18,11 @@ import {
   type ActaEntregaAdultoOptionRecord,
   type ActaEntregaCategoriaRecord,
   type ActaEntregaRecord,
+  type ActaEntregaTenantPdfProfileRecord,
   type ActaEntregaScope,
   type ActaEntregaTenantOptionRecord,
   type CreateActaEntregaBatchCommand,
+  type CreateActaEntregaExportAuditCommand,
   type DeleteActaEntregaCommand,
   type DeleteActasEntregaCommand,
   type FindActaEntregaAdultoMayorByIdQuery,
@@ -82,6 +84,37 @@ export class DrizzleActaEntregaRepository implements ActaEntregaRepository {
       .limit(1);
 
     return row === undefined ? null : this.toRecord(row);
+  }
+
+  async findTenantPdfProfiles(tenantIds: string[]): Promise<ActaEntregaTenantPdfProfileRecord[]> {
+    if (tenantIds.length === 0) {
+      return [];
+    }
+
+    return await this.database.db
+      .select({
+        id: tenants.id,
+        name: tenants.name,
+        city: tenants.city,
+        department: tenants.department,
+      })
+      .from(tenants)
+      .where(inArray(tenants.id, tenantIds));
+  }
+
+  async createExportAudit(command: CreateActaEntregaExportAuditCommand): Promise<void> {
+    await this.database.db.insert(auditLogs).values({
+      actorUserId: command.actorUserId,
+      action: "actas_entrega.exported",
+      targetTenantId: command.targetTenantId,
+      summary: `Actas de entrega exportadas: ${command.exportedCount}`,
+      metadata: {
+        deliveryMonth: command.deliveryMonth,
+        search: command.search,
+        exportedCount: command.exportedCount,
+        tenantIds: command.tenantIds,
+      },
+    });
   }
 
   async findTenantOptions(): Promise<ActaEntregaTenantOptionRecord[]> {

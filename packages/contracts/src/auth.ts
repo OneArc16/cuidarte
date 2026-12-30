@@ -47,6 +47,7 @@ export const userPermissionValues = [
   "actas_entrega.create",
   "actas_entrega.edit",
   "actas_entrega.delete",
+  "actas_entrega.export",
   "atenciones_individuales.view",
   "atenciones_individuales.medical_history",
   "atenciones_individuales.create",
@@ -218,7 +219,8 @@ export const userPermissionCatalog = [
     key: "adultos_mayores.manage_program",
     group: "Adultos mayores",
     label: "Gestionar estado en el programa",
-    description: "Ver la pestaña Estado programa y registrar fechas de activación, inactivación y reintegro.",
+    description:
+      "Ver la pestaña Estado programa y registrar fechas de activación, inactivación y reintegro.",
   },
   {
     key: "alimentacion.view",
@@ -297,6 +299,12 @@ export const userPermissionCatalog = [
     group: "Actas de entrega",
     label: "Eliminar actas de entrega",
     description: "Eliminar actas de entrega.",
+  },
+  {
+    key: "actas_entrega.export",
+    group: "Actas de entrega",
+    label: "Exportar actas de entrega",
+    description: "Descargar actas de entrega en PDF.",
   },
   {
     key: "atenciones_individuales.view",

@@ -24,3 +24,9 @@ export function canManageActaEntrega(user: Pick<AuthUser, "role" | "permissions"
     : hasUserPermission(user, "actas_entrega.create") ||
         hasUserPermission(user, "actas_entrega.edit");
 }
+
+export function canExportActaEntrega(user: Pick<AuthUser, "role" | "permissions">): boolean {
+  return user.permissions === undefined
+    ? ACTA_ENTREGA_EDITOR_ROLES.has(user.role)
+    : hasUserPermission(user, "actas_entrega.export");
+}

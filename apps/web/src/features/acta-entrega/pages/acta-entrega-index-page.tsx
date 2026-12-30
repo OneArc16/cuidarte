@@ -1,10 +1,12 @@
 import { type AuthUser } from "@cuidarte/contracts";
-import { Plus } from "lucide-react";
+import { Download, LoaderCircle, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { type Navigate } from "@/app/hooks/use-app-navigation";
+import { downloadBlob } from "@/features/alimentacion/lib/download-file";
 
+import { downloadActasEntregaZip } from "../api/acta-entrega-api";
 import { ActaEntregaTable } from "../components/acta-entrega-table";
 import { ActaEntregaToolbar } from "../components/acta-entrega-toolbar";
 import {
@@ -17,7 +19,7 @@ import {
   resolveActaEntregaApiError,
 } from "../lib/acta-entrega-formatters";
 import { ACTAS_ENTREGA_NEW_PATH, buildActaEntregaEditPath } from "../lib/acta-entrega-paths";
-import { canManageActaEntrega } from "../lib/acta-entrega-permissions";
+import { canExportActaEntrega, canManageActaEntrega } from "../lib/acta-entrega-permissions";
 import {
   useActaEntregaListQuery,
   useActaEntregaTenantOptionsQuery,
@@ -57,6 +59,29 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
     tenantId: listTenantId,
   });
   const deleteMutation = useDeleteActasEntregaMutation();
+  const canExportActas = canExportActaEntrega(user);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const hasActas = (actasQuery.data?.actas.length ?? 0) > 0;
+
+  async function handleDownloadActas() {
+    setIsDownloading(true);
+
+    try {
+      const file = await downloadActasEntregaZip({
+        search,
+        deliveryMonth: effectiveDeliveryMonth,
+        tenantId: listTenantId,
+      });
+
+      downloadBlob(file.blob, file.filename);
+    } catch (error: unknown) {
+      toast.error(
+        resolveActaEntregaApiError(error) ?? "No fue posible descargar las actas de entrega.",
+      );
+    } finally {
+      setIsDownloading(false);
+    }
+  }
 
   function handleDeleteRecords(params: { recordIds: string[] }) {
     deleteMutation.reset();
@@ -91,6 +116,26 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
         selectedTenantId={selectedTenantId}
         showTenantFilter={showTenantFilter}
         tenantOptions={tenantOptionsQuery.data?.tenants ?? []}
+        exportButton={
+          canExportActas ? (
+            <div className="module-report-actions">
+              <button
+                className="icon-action report-export-button"
+                type="button"
+                aria-label="Descargar actas"
+                data-tooltip="Descargar actas"
+                disabled={isDownloading || !hasActas}
+                onClick={() => void handleDownloadActas()}
+              >
+                {isDownloading ? (
+                  <LoaderCircle className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          ) : undefined
+        }
         onMonthChange={(value) => setFilters((current) => ({ ...current, deliveryMonth: value }))}
         onSearchChange={(value) => setFilters((current) => ({ ...current, search: value }))}
         onTenantChange={(value) => setFilters((current) => ({ ...current, tenantId: value }))}

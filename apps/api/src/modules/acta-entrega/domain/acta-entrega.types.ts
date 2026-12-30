@@ -101,3 +101,19 @@ export type DeleteActasEntregaCommand = {
   actorUserId: string;
   scope: ActaEntregaScope;
 };
+
+export type ActaEntregaTenantPdfProfileRecord = {
+  id: string;
+  name: string;
+  city: string | null;
+  department: string | null;
+};
+
+export type CreateActaEntregaExportAuditCommand = {
+  actorUserId: string;
+  targetTenantId: string | null;
+  deliveryMonth: string | null;
+  search: string | null;
+  exportedCount: number;
+  tenantIds: string[];
+};

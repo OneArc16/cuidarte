@@ -33,6 +33,12 @@ export function canDeleteActaEntrega(user: Pick<AuthUser, "role" | "permissions"
     : hasUserPermission(user, "actas_entrega.delete");
 }
 
+export function canExportActaEntrega(user: Pick<AuthUser, "role" | "permissions">): boolean {
+  return user.permissions === undefined
+    ? ACTA_ENTREGA_EDITOR_ROLES.has(user.role)
+    : hasUserPermission(user, "actas_entrega.export");
+}
+
 export function resolveActaEntregaScope(user: AuthUser): ActaEntregaScope | null {
   if (!canAccessActaEntrega(user)) {
     return null;

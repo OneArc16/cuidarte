@@ -1,8 +1,9 @@
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 
 import { ActaEntregaPage } from "../../features/acta-entrega/pages/acta-entrega-page";
 import { canManageActaEntrega } from "../../features/acta-entrega/lib/acta-entrega-permissions";
@@ -336,5 +337,75 @@ describe("acta de entrega flow", () => {
     );
 
     await waitFor(() => expect(payload).toEqual({ recordIds: [actaEntregaFixture.id] }));
+  });
+
+  it("hides the download button for users without export permission", async () => {
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={auditorUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Descargar actas" })).not.toBeInTheDocument();
+  });
+
+  it("downloads the zip with the current filters", async () => {
+    const requestedUrls: string[] = [];
+
+    server.use(
+      http.get(`${BASE}/export.zip`, ({ request }) => {
+        requestedUrls.push(request.url);
+
+        return new HttpResponse("zip", {
+          headers: {
+            "Content-Type": "application/zip",
+            "Content-Disposition": 'attachment; filename="actas-entrega-2026-04.zip"',
+          },
+        });
+      }),
+    );
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Buscar por nombre o documento"), "Rosa");
+
+    const button = screen.getByRole("button", { name: "Descargar actas" });
+
+    expect(button).toHaveAttribute("data-tooltip", "Descargar actas");
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+
+    await waitFor(() => expect(requestedUrls).toHaveLength(1));
+
+    const url = new URL(requestedUrls[0] ?? "");
+
+    expect(url.searchParams.get("search")).toBe("Rosa");
+    expect(url.searchParams.get("deliveryMonth")).toMatch(/^\d{4}-\d{2}$/);
+  });
+
+  it("shows the server error when the download fails", async () => {
+    const errorSpy = vi.spyOn(toast, "error");
+
+    server.use(
+      http.get(`${BASE}/export.zip`, () =>
+        HttpResponse.json({ message: "No hay actas de entrega para descargar." }, { status: 404 }),
+      ),
+    );
+    renderWithProviders(
+      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
+
+    const button = screen.getByRole("button", { name: "Descargar actas" });
+
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+
+    await waitFor(() =>
+      expect(errorSpy).toHaveBeenCalledWith("No hay actas de entrega para descargar."),
+    );
+    errorSpy.mockRestore();
   });
 });

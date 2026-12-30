@@ -6,6 +6,7 @@ import { type AuthUser } from "@cuidarte/contracts";
 import {
   canAccessActaEntrega,
   canDeleteActaEntrega,
+  canExportActaEntrega,
   canManageActaEntrega,
   resolveActaEntregaScope,
   resolveActaEntregaTenantForCreate,
@@ -68,5 +69,19 @@ describe("acta de entrega policy", () => {
     assert.equal(resolveActaEntregaTenantForCreate(superAdminUser, otherTenant), otherTenant);
     assert.equal(resolveActaEntregaTenantForCreate(adminUser, otherTenant), tenantId);
     assert.equal(resolveActaEntregaTenantForCreate(auditorUser, null), null);
+  });
+
+  it("gates export by permission or editor role fallback", () => {
+    assert.equal(canExportActaEntrega(directorUser), true);
+    assert.equal(canExportActaEntrega(adminUser), true);
+    assert.equal(canExportActaEntrega(auditorUser), false);
+    assert.equal(
+      canExportActaEntrega({ ...medicoUser, permissions: ["actas_entrega.export"] }),
+      true,
+    );
+    assert.equal(
+      canExportActaEntrega({ ...adminUser, permissions: ["actas_entrega.view"] }),
+      false,
+    );
   });
 });

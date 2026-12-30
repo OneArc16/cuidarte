@@ -37,13 +37,16 @@ describe("ActaEntregaController", () => {
   it("passes list queries and current user to the service", async () => {
     let receivedQuery: unknown = null;
     let receivedActorId: string | null = null;
-    const controller = new ActaEntregaController({
-      listActas: async (query: unknown, actor: AuthUser) => {
-        receivedQuery = query;
-        receivedActorId = actor.id;
-        return [listItem];
-      },
-    } as never);
+    const controller = new ActaEntregaController(
+      {
+        listActas: async (query: unknown, actor: AuthUser) => {
+          receivedQuery = query;
+          receivedActorId = actor.id;
+          return [listItem];
+        },
+      } as never,
+      {} as never,
+    );
 
     const result = await controller.listActas({ search: "Rosa", deliveryMonth: "2026-04" }, {
       currentUser,
@@ -57,24 +60,27 @@ describe("ActaEntregaController", () => {
   it("passes categoria options and adulto options queries", async () => {
     let categoriaQuery: unknown = null;
     let adultoQuery: unknown = null;
-    const controller = new ActaEntregaController({
-      listCategoriaOptions: async (query: unknown) => {
-        categoriaQuery = query;
-        return [{ id: categoriaId, name: "Kit de aseo" }];
-      },
-      searchAdultosMayoresOptions: async (query: unknown) => {
-        adultoQuery = query;
-        return [
-          {
-            id: adultoId,
-            tenantId: currentUser.tenantId!,
-            tenantName: "Centro",
-            documentNumber: "1",
-            fullName: "Rosa",
-          },
-        ];
-      },
-    } as never);
+    const controller = new ActaEntregaController(
+      {
+        listCategoriaOptions: async (query: unknown) => {
+          categoriaQuery = query;
+          return [{ id: categoriaId, name: "Kit de aseo" }];
+        },
+        searchAdultosMayoresOptions: async (query: unknown) => {
+          adultoQuery = query;
+          return [
+            {
+              id: adultoId,
+              tenantId: currentUser.tenantId!,
+              tenantName: "Centro",
+              documentNumber: "1",
+              fullName: "Rosa",
+            },
+          ];
+        },
+      } as never,
+      {} as never,
+    );
 
     const categorias = await controller.listCategoriaOptions({}, { currentUser } as never);
     const adultos = await controller.searchAdultosMayoresOptions({ deliveryDate: "2026-04-24" }, {
@@ -94,12 +100,15 @@ describe("ActaEntregaController", () => {
 
   it("passes create batch commands to the service", async () => {
     let receivedCommand: unknown = null;
-    const controller = new ActaEntregaController({
-      createBatch: async (command: unknown) => {
-        receivedCommand = command;
-        return { createdCount: 1 };
-      },
-    } as never);
+    const controller = new ActaEntregaController(
+      {
+        createBatch: async (command: unknown) => {
+          receivedCommand = command;
+          return { createdCount: 1 };
+        },
+      } as never,
+      {} as never,
+    );
 
     const result = await controller.createBatch(
       {
@@ -122,7 +131,7 @@ describe("ActaEntregaController", () => {
   });
 
   it("rejects create commands without description", async () => {
-    const controller = new ActaEntregaController({} as never);
+    const controller = new ActaEntregaController({} as never, {} as never);
 
     await assert.rejects(
       controller.createBatch(
@@ -134,23 +143,26 @@ describe("ActaEntregaController", () => {
 
   it("passes update, get and delete requests to the service", async () => {
     const calls: string[] = [];
-    const controller = new ActaEntregaController({
-      getActa: async (id: string) => {
-        calls.push(`get:${id}`);
-        return listItem;
-      },
-      updateActa: async (id: string, command: unknown) => {
-        calls.push(`update:${id}:${JSON.stringify(command)}`);
-        return listItem;
-      },
-      deleteActa: async (id: string) => {
-        calls.push(`delete:${id}`);
-      },
-      deleteActas: async (ids: string[]) => {
-        calls.push(`bulk:${ids.join(",")}`);
-        return { deletedCount: ids.length };
-      },
-    } as never);
+    const controller = new ActaEntregaController(
+      {
+        getActa: async (id: string) => {
+          calls.push(`get:${id}`);
+          return listItem;
+        },
+        updateActa: async (id: string, command: unknown) => {
+          calls.push(`update:${id}:${JSON.stringify(command)}`);
+          return listItem;
+        },
+        deleteActa: async (id: string) => {
+          calls.push(`delete:${id}`);
+        },
+        deleteActas: async (ids: string[]) => {
+          calls.push(`bulk:${ids.join(",")}`);
+          return { deletedCount: ids.length };
+        },
+      } as never,
+      {} as never,
+    );
     const request = { currentUser } as never;
 
     await controller.getActa(actaId, request);
@@ -170,5 +182,47 @@ describe("ActaEntregaController", () => {
     ]);
     assert.deepEqual(deleted, { success: true });
     assert.deepEqual(bulk, { success: true, deletedCount: 1 });
+  });
+
+  it("streams the export zip with attachment headers and the parsed filters", async () => {
+    let receivedQuery: unknown = null;
+    const headers: Record<string, string> = {};
+    let sent: unknown = null;
+    const buffer = Buffer.from("zip");
+    const controller = new ActaEntregaController(
+      {} as never,
+      {
+        exportZip: async (query: unknown) => {
+          receivedQuery = query;
+          return { buffer, contentType: "application/zip", filename: "actas-entrega-2026-04.zip" };
+        },
+      } as never,
+    );
+    const reply = {
+      header: (name: string, value: string) => {
+        headers[name] = value;
+        return reply;
+      },
+      send: (payload: unknown) => {
+        sent = payload;
+        return reply;
+      },
+    };
+
+    await controller.exportActas(
+      { deliveryMonth: "2026-04", search: "Rosa" },
+      {
+        currentUser,
+      } as never,
+      reply as never,
+    );
+
+    assert.deepEqual(receivedQuery, { search: "Rosa", deliveryMonth: "2026-04", tenantId: null });
+    assert.equal(headers["Content-Type"], "application/zip");
+    assert.equal(
+      headers["Content-Disposition"],
+      'attachment; filename="actas-entrega-2026-04.zip"',
+    );
+    assert.equal(sent, buffer);
   });
 });

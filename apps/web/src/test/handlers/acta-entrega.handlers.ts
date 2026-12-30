@@ -11,6 +11,16 @@ const BASE = "http://localhost:3001/api/actas-entrega";
 
 export const actaEntregaHandlers = [
   http.get(BASE, () => HttpResponse.json({ actas: [actaEntregaFixture] })),
+  http.get(
+    `${BASE}/export.zip`,
+    () =>
+      new HttpResponse("zip", {
+        headers: {
+          "Content-Type": "application/zip",
+          "Content-Disposition": 'attachment; filename="actas-entrega-2026-04.zip"',
+        },
+      }),
+  ),
   http.get(`${BASE}/tenant-options`, () =>
     HttpResponse.json({
       tenants: [{ id: actaEntregaFixture.tenantId, name: actaEntregaFixture.tenantName }],

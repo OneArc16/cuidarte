@@ -72,6 +72,7 @@ export function defaultEmpleadoPermissions(role: UserRole): UserPermission[] {
       "actas_entrega.create",
       "actas_entrega.edit",
       "actas_entrega.delete",
+      "actas_entrega.export",
       "atenciones_individuales.view",
       "atenciones_individuales.medical_history",
       "atenciones_individuales.create",

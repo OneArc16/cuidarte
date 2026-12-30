@@ -8,13 +8,16 @@ import {
   Post,
   Query,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
+import { type FastifyReply } from "fastify";
 import {
   ApiBadRequestResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiProduces,
   ApiTags,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
@@ -39,6 +42,7 @@ import { z } from "zod";
 import { parseZodSchema } from "../../../common/parse-zod-schema";
 import { type AuthenticatedRequest } from "../../auth/authenticated-request";
 import { SessionGuard } from "../../auth/session.guard";
+import { ActaEntregaExportService } from "../application/acta-entrega-export.service";
 import { ActaEntregaService } from "../application/acta-entrega.service";
 
 const recordIdParamSchema = z.uuid();
@@ -47,7 +51,10 @@ const recordIdParamSchema = z.uuid();
 @Controller("actas-entrega")
 @UseGuards(SessionGuard)
 export class ActaEntregaController {
-  constructor(private readonly actaEntregaService: ActaEntregaService) {}
+  constructor(
+    private readonly actaEntregaService: ActaEntregaService,
+    private readonly actaEntregaExportService: ActaEntregaExportService,
+  ) {}
 
   @Get()
   @ApiOkResponse({ description: "Listado de actas de entrega." })
@@ -58,6 +65,27 @@ export class ActaEntregaController {
     const actas = await this.actaEntregaService.listActas(parsedQuery, request.currentUser);
 
     return actaEntregaListResponseSchema.parse({ actas });
+  }
+
+  @Get("export.zip")
+  @ApiOkResponse({ description: "ZIP con un PDF por acta, separado por carpetas de categoria." })
+  @ApiBadRequestResponse({ description: "Filtros invalidos o demasiadas actas." })
+  @ApiForbiddenResponse({ description: "El usuario no tiene permisos para exportar actas." })
+  @ApiNotFoundResponse({ description: "No hay actas para descargar." })
+  @ApiUnauthorizedResponse({ description: "Sesion requerida." })
+  @ApiProduces("application/zip")
+  async exportActas(
+    @Query() query: unknown,
+    @Req() request: AuthenticatedRequest,
+    @Res() reply: FastifyReply,
+  ) {
+    const parsedQuery = parseZodSchema(actaEntregaListQuerySchema, query);
+    const file = await this.actaEntregaExportService.exportZip(parsedQuery, request.currentUser);
+
+    reply.header("Content-Type", file.contentType);
+    reply.header("Content-Disposition", `attachment; filename="${file.filename}"`);
+
+    return reply.send(file.buffer);
   }
 
   @Get("tenant-options")

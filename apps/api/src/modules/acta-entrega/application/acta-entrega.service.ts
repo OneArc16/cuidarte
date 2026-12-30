@@ -48,17 +48,26 @@ export class ActaEntregaService {
   ) {}
 
   async listActas(query: ActaEntregaListQuery, actor: AuthUser): Promise<ActaEntregaListItem[]> {
+    const records = await this.findAccessibleRecords(query, actor);
+
+    return records.map((record) => this.toListItem(record, actor));
+  }
+
+  /** Scoped and filtered records shared by the list endpoint and the export. */
+  async findAccessibleRecords(
+    query: ActaEntregaListQuery,
+    actor: AuthUser,
+  ): Promise<ActaEntregaRecord[]> {
     this.ensureCanAccess(actor);
     const scope = this.resolveScopeOrThrow(actor);
     const effectiveTenantId = this.resolveListTenantId(scope, query.tenantId);
-    const records = await this.actaEntregaRepository.findMany({
+
+    return await this.actaEntregaRepository.findMany({
       search: query.search,
       deliveryMonth: query.deliveryMonth,
       tenantId: effectiveTenantId,
       scope,
     });
-
-    return records.map((record) => this.toListItem(record, actor));
   }
 
   async listTenantOptions(actor: AuthUser): Promise<ActaEntregaTenantOption[]> {
