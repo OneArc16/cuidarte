@@ -61,6 +61,7 @@ export class ActaEntregaReportSource implements ReportSource {
       tenantId,
       deliveryMonth: period === "ALL" ? null : period,
       search: filters?.search ?? null,
+      categoriaId: filters?.categoriaId ?? null,
     });
   }
 }

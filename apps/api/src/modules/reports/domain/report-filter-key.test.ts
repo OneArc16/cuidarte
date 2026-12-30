@@ -11,9 +11,17 @@ describe("buildReportFilterKey", () => {
         activityTypeId: null,
         organizer: null,
       }),
-      "Maria",
+      "Maria\u001f",
     );
-    assert.equal(buildReportFilterKey("ACTAS_ENTREGA", null), "");
+    assert.equal(buildReportFilterKey("ACTAS_ENTREGA", null), "\u001f");
+  });
+
+  it("adds the categoria to the actas de entrega key", () => {
+    assert.equal(
+      buildReportFilterKey("ACTAS_ENTREGA", { search: "Maria", categoriaId: "cat-1" }),
+      "Maria\u001fcat-1",
+    );
+    assert.equal(buildReportFilterKey("ACTAS_ENTREGA", { categoriaId: null }), "\u001f");
   });
 
   it("keeps the sesiones grupales key and the empty key of other types unchanged", () => {

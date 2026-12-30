@@ -24,6 +24,7 @@ export type ReportJobRecord = {
     search: string | null;
     activityTypeId: string | null;
     organizer: ReportActivityFilters["organizer"] | null;
+    categoriaId: string | null;
   };
   id: string;
   tenantId: string;

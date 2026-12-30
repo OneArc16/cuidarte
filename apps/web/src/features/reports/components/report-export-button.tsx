@@ -1,14 +1,7 @@
 import { Download, LoaderCircle } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-import {
-  buildReportFilterKey,
-  type ReportActivityFilters,
-  type ReportType,
-} from "@cuidarte/contracts";
+import { type ReportActivityFilters, type ReportType } from "@cuidarte/contracts";
 
-import * as reportsApi from "../api/reports-api";
-import { useReportDownloads } from "../model/report-downloads-context";
+import { useCreateReportExport } from "../model/use-create-report-export";
 
 type ReportExportButtonProps = {
   type: ReportType;
@@ -25,41 +18,19 @@ export function ReportExportButton({
   className,
   filters,
 }: ReportExportButtonProps) {
-  const [isRequesting, setIsRequesting] = useState(false);
-  const { tasks, registerReport } = useReportDownloads();
-
-  async function exportReport() {
-    setIsRequesting(true);
-    try {
-      const response = await reportsApi.createReport({ type, period, tenantId, filters });
-      registerReport(response.report);
-      toast.info("Exportación iniciada. El ZIP se descargará al estar listo.");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "No fue posible iniciar la exportación.",
-      );
-    } finally {
-      setIsRequesting(false);
-    }
-  }
-
-  const filterKey = buildReportFilterKey(type, filters);
-  const isBusy =
-    isRequesting ||
-    tasks.some(
-      (task) =>
-        task.type === type &&
-        task.period === period &&
-        (task.filterKey ?? "") === filterKey &&
-        (task.status === "pending" || task.status === "processing" || task.status === "ready"),
-    );
+  const { createExport, isEquivalentJobActive, isRequesting } = useCreateReportExport({
+    type,
+    period,
+    tenantId,
+  });
+  const isBusy = isRequesting || isEquivalentJobActive(filters);
   const isDisabled = isBusy || tenantId === null;
   return (
     <button
       className={className ?? "icon-action report-export-button"}
       type="button"
       aria-label={isBusy ? "Generando ZIP" : "Exportar ZIP"}
-      onClick={() => void exportReport()}
+      onClick={() => void createExport(filters)}
       disabled={isDisabled}
       data-tooltip={tenantId === null ? "Selecciona un centro para exportar" : "Generar ZIP"}
     >

@@ -5,12 +5,12 @@ import { toast } from "sonner";
 
 import { type Navigate } from "@/app/hooks/use-app-navigation";
 import { downloadBlob } from "@/features/alimentacion/lib/download-file";
-import { ReportExportButton } from "@/features/reports/components/report-export-button";
 import { ReportHistoryButton } from "@/features/reports/components/report-history-button";
 import { canExportReports } from "@/features/reports/lib/reports-permissions";
 
 import { downloadActasEntregaZip } from "../api/acta-entrega-api";
 import { ActaEntregaTable } from "../components/acta-entrega-table";
+import { ActaEntregaExportDialog } from "../components/acta-entrega-export-dialog";
 import { ActaEntregaToolbar } from "../components/acta-entrega-toolbar";
 import {
   type ActaEntregaFilterState,
@@ -124,12 +124,11 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
         exportButton={
           canExportReportsZip ? (
             <div className="module-report-actions">
-              <ReportExportButton
+              <ActaEntregaExportDialog
                 className="alimentacion-zip-action"
-                filters={{ search, activityTypeId: null, organizer: null }}
                 period={reportPeriod}
+                search={search}
                 tenantId={listTenantId}
-                type="ACTAS_ENTREGA"
               />
               <ReportHistoryButton
                 period={reportPeriod}

@@ -36,6 +36,7 @@ export const reportActivityFiltersSchema = z.object({
   search: z.string().trim().max(120).nullable().optional(),
   activityTypeId: z.uuid().nullable().optional(),
   organizer: actividadGrupalOrganizerSchema.nullable().optional(),
+  categoriaId: z.uuid().nullable().optional(),
 });
 
 export const reportAvailabilityQuerySchema = z.object({
@@ -291,7 +292,7 @@ export function buildReportFilterKey(
   filters: ReportActivityFilters | null | undefined,
 ): string {
   if (type === "ACTAS_ENTREGA") {
-    return filters?.search?.trim() ?? "";
+    return [filters?.search?.trim() ?? "", filters?.categoriaId ?? ""].join("\u001f");
   }
 
   if (type !== "ACTAS_SESIONES_GRUPALES") {

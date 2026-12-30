@@ -345,13 +345,13 @@ describe("acta de entrega flow", () => {
     );
 
     expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Exportar ZIP" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Descargar actas" })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Ver historial de descargas" }),
     ).not.toBeInTheDocument();
   });
 
-  it("requests the async ACTAS_ENTREGA report with the current filters", async () => {
+  function captureReportRequests() {
     const requestedBodies: unknown[] = [];
     let syncExports = 0;
 
@@ -365,28 +365,77 @@ describe("acta de entrega flow", () => {
         return HttpResponse.json({ message: "stop" }, { status: 400 });
       }),
     );
+
+    return { requestedBodies, getSyncExports: () => syncExports };
+  }
+
+  async function openExportDialog(search?: string) {
     renderWithProviders(
       <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
     );
 
     expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("Buscar por nombre o documento"), "Rosa");
+    if (search !== undefined) {
+      await userEvent.type(screen.getByLabelText("Buscar por nombre o documento"), search);
+    }
 
-    const button = screen.getByRole("button", { name: "Exportar ZIP" });
+    const button = screen.getByRole("button", { name: "Descargar actas" });
 
     expect(button).toHaveClass("alimentacion-zip-action");
     expect(screen.getByRole("button", { name: "Ver historial de descargas" })).toBeInTheDocument();
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
 
+    return await screen.findByRole("dialog", { name: "Descargar actas de entrega" });
+  }
+
+  it("requests the async report for the chosen categoria with the current filters", async () => {
+    const { requestedBodies, getSyncExports } = captureReportRequests();
+    const dialog = await openExportDialog("Rosa");
+    const select = within(dialog).getByLabelText("Categoría");
+
+    await within(dialog).findByRole("option", { name: actaEntregaCategoriaFixture.name });
+    expect(
+      within(dialog).getByRole("option", { name: "Todas las categorías" }),
+    ).toBeInTheDocument();
+    await userEvent.selectOptions(select, actaEntregaCategoriaFixture.id);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Descargar" }));
+
     await waitFor(() => expect(requestedBodies).toHaveLength(1));
     expect(requestedBodies[0]).toMatchObject({
       type: "ACTAS_ENTREGA",
       period: expect.stringMatching(/^\d{4}-\d{2}$/),
       tenantId: adminUserFixtureForActas.tenantId,
-      filters: { search: "Rosa" },
+      filters: { search: "Rosa", categoriaId: actaEntregaCategoriaFixture.id },
     });
-    expect(syncExports).toBe(0);
+    expect(getSyncExports()).toBe(0);
+  });
+
+  it("sends categoriaId null for Todas las categorías", async () => {
+    const { requestedBodies } = captureReportRequests();
+    const dialog = await openExportDialog();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Descargar" }));
+
+    await waitFor(() => expect(requestedBodies).toHaveLength(1));
+    expect(requestedBodies[0]).toMatchObject({
+      type: "ACTAS_ENTREGA",
+      filters: { categoriaId: null },
+    });
+  });
+
+  it("closes the export dialog on Cancelar without creating a report", async () => {
+    const { requestedBodies } = captureReportRequests();
+    const dialog = await openExportDialog();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Descargar actas de entrega" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(requestedBodies).toHaveLength(0);
   });
 
   it("downloads the actas of one person from its row", async () => {

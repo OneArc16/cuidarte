@@ -101,6 +101,7 @@ export class ReportsService implements OnModuleInit {
           ? {
               ...EMPTY_REPORT_ACTIVITY_FILTERS,
               search: command.filters?.search?.trim() || null,
+              categoriaId: command.filters?.categoriaId ?? null,
             }
           : EMPTY_REPORT_ACTIVITY_FILTERS;
     const filterKey = buildReportFilterKey(command.type, activityFilters);
@@ -524,6 +525,7 @@ const EMPTY_REPORT_ACTIVITY_FILTERS: ReportJobRecord["activityFilters"] = {
   search: null,
   activityTypeId: null,
   organizer: null,
+  categoriaId: null,
 };
 
 /** ACTAS_ENTREGA also needs the module's own export permission of the real requester. */
@@ -540,6 +542,7 @@ function normalizeReportActivityFilters(
     search: filters?.search?.trim() || null,
     activityTypeId: filters?.activityTypeId ?? null,
     organizer: filters?.organizer ?? null,
+    categoriaId: null,
   };
 }
 

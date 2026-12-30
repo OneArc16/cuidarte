@@ -77,6 +77,7 @@ describe("ActaEntregaReportSource", () => {
       search: "Persona",
       activityTypeId: null,
       organizer: null,
+      categoriaId: null,
     });
 
     assert.equal(availability.type, "ACTAS_ENTREGA");
@@ -118,5 +119,40 @@ describe("ActaEntregaReportSource", () => {
     assert.equal(documents[0]?.contentType, "application/pdf");
     assert.equal(new Set(documents.map((document) => document.filename)).size, 10);
     assert.deepEqual(renderedChunks, [8, 2]);
+  });
+
+  it("restricts count and documents to the selected categoria", async () => {
+    const records = [record(1, "Dotación"), record(2, "Salida de campo"), record(3, "Dotación")];
+    const { source } = setup(records);
+    const filters = {
+      search: null,
+      activityTypeId: null,
+      organizer: null,
+      categoriaId: "Dotación",
+    };
+
+    const availability = await source.count(scope, "ALL", filters);
+    const filenames: string[] = [];
+    for await (const document of source.documents(scope, "ALL", actor, filters)) {
+      filenames.push(document.filename);
+    }
+
+    assert.equal(availability.availableDocuments, 2);
+    assert.equal(filenames.length, 2);
+    assert.ok(filenames.every((name) => name.startsWith("Dotación/")));
+  });
+
+  it("returns every categoria when categoriaId is null and nothing for a foreign one", async () => {
+    const { source } = setup([record(1, "Dotación"), record(2, "Salida de campo")]);
+    const base = { search: null, activityTypeId: null, organizer: null };
+
+    assert.equal(
+      (await source.count(scope, "ALL", { ...base, categoriaId: null })).availableDocuments,
+      2,
+    );
+    assert.equal(
+      (await source.count(scope, "ALL", { ...base, categoriaId: "otra" })).availableDocuments,
+      0,
+    );
   });
 });

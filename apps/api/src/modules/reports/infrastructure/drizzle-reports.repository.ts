@@ -63,6 +63,7 @@ export class DrizzleReportsRepository implements ReportsRepository {
         activitySearch: command.activityFilters.search,
         activityTypeId: command.activityFilters.activityTypeId,
         activityOrganizer: command.activityFilters.organizer,
+        actaCategoriaId: command.activityFilters.categoriaId,
         totalDocuments: command.totalDocuments,
         downloadFilename: command.downloadFilename,
       })
@@ -285,6 +286,7 @@ export class DrizzleReportsRepository implements ReportsRepository {
         search: row.activitySearch,
         activityTypeId: row.activityTypeId,
         organizer: row.activityOrganizer,
+        categoriaId: row.actaCategoriaId,
       },
       tenantId: row.tenantId,
       tenantName: row.tenantName,

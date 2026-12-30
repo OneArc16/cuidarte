@@ -164,9 +164,42 @@ describe("ReportsService ACTAS_ENTREGA", () => {
       search: "Maria",
       activityTypeId: null,
       organizer: null,
+      categoriaId: null,
     });
-    assert.equal(job?.filterKey, "Maria");
+    assert.equal(job?.filterKey, "Maria\u001f");
     assert.match(String(job?.downloadFilename), /^ACTAS_ENTREGA_/);
+  });
+
+  it("persists categoriaId for actas de entrega and keys the job with it", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+    const categoriaId = "44444444-4444-4444-8444-444444444444";
+
+    await harness.service.createReport(
+      { ...request, filters: { search: "Maria", categoriaId } },
+      { ...actor, permissions: withExport },
+    );
+
+    const job = harness.repository.createdJobs[0] as ReportJobRecord | undefined;
+    assert.equal(job?.activityFilters.categoriaId, categoriaId);
+    assert.equal(job?.filterKey, `Maria\u001f${categoriaId}`);
+  });
+
+  it("drops categoriaId for other report types", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+
+    await harness.service.createReport(
+      {
+        type: "FORMATOS_ENTREGA_ALIMENTACION",
+        period: "2026-12",
+        tenantId: actor.tenantId,
+        filters: { categoriaId: "44444444-4444-4444-8444-444444444444" },
+      },
+      { ...actor, permissions: ["reportes.view", "reportes.export"] },
+    );
+
+    const job = harness.repository.createdJobs[0] as ReportJobRecord | undefined;
+    assert.equal(job?.activityFilters.categoriaId, null);
+    assert.equal(job?.filterKey, "");
   });
 
   it("drops activity filters that do not apply to actas de entrega", async () => {
@@ -188,6 +221,7 @@ describe("ReportsService ACTAS_ENTREGA", () => {
       search: null,
       activityTypeId: null,
       organizer: null,
+      categoriaId: null,
     });
   });
 
@@ -290,7 +324,7 @@ function createReportRecord(overrides: Partial<ReportJobRecord> = {}): ReportJob
   return {
     id: "report-1",
     filterKey: "",
-    activityFilters: { search: null, activityTypeId: null, organizer: null },
+    activityFilters: { search: null, activityTypeId: null, organizer: null, categoriaId: null },
     tenantId: actor.tenantId!,
     tenantName: "Centro Demo",
     requestedByUserId: actor.id,

@@ -1551,6 +1551,7 @@ export const reportJobs = pgTable(
     filterKey: varchar("filter_key", { length: 240 }).notNull().default(""),
     activitySearch: varchar("activity_search", { length: 120 }),
     activityTypeId: uuid("activity_type_id"),
+    actaCategoriaId: uuid("acta_categoria_id"),
     activityOrganizer: actividadGrupalOrganizer("activity_organizer"),
     status: reportStatus("status").notNull().default("pending"),
     totalDocuments: integer("total_documents"),

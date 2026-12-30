@@ -78,13 +78,18 @@ export class ActaEntregaService {
     tenantId: string;
     deliveryMonth: string | null;
     search: string | null;
+    categoriaId?: string | null;
   }): Promise<ActaEntregaRecord[]> {
-    return await this.actaEntregaRepository.findMany({
+    const records = await this.actaEntregaRepository.findMany({
       search: query.search,
       deliveryMonth: query.deliveryMonth,
       tenantId: query.tenantId,
       scope: { type: "tenant", tenantId: query.tenantId },
     });
+
+    return query.categoriaId
+      ? records.filter((record) => record.categoriaId === query.categoriaId)
+      : records;
   }
 
   async listTenantOptions(actor: AuthUser): Promise<ActaEntregaTenantOption[]> {

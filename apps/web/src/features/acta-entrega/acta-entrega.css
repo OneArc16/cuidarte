@@ -38,3 +38,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.acta-entrega-export-dialog {
+  height: auto;
+  gap: 16px;
+}

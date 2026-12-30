@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, InternalServerErrorException } from "@nestjs/common";
 
 import { buildActaEntregaZipLayout } from "../domain/acta-entrega-export-layout";
 import {
@@ -95,10 +95,14 @@ export class ActaEntregaPdfDocumentsService {
       });
       const pdfs = await this.pdfRenderer.renderMany(htmlDocuments);
 
+      if (pdfs.length < chunk.length) {
+        throw new InternalServerErrorException("No fue posible generar las actas de entrega.");
+      }
+
       for (let index = 0; index < chunk.length; index += 1) {
         yield {
           path: layout[start + index]?.path ?? `acta-${start + index + 1}.pdf`,
-          buffer: pdfs[index] ?? Buffer.alloc(0),
+          buffer: pdfs[index] as Buffer,
         };
       }
     }
