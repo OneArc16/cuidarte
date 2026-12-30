@@ -52,6 +52,7 @@ function setup(records: ActaEntregaRecord[]) {
     findMany: [] as unknown[],
     audit: [] as unknown[],
     rendered: [] as string[][],
+    signatures: [] as string[],
   };
   const repository = {
     findMany: async (query: unknown) => {
@@ -75,6 +76,10 @@ function setup(records: ActaEntregaRecord[]) {
     getInstitutionalLogoDataUrl: async () => null,
     getMembreteDataUrl: async () => "data:image/png;base64,AAA",
     getTenantLogoDataUrl: async () => null,
+    getDirectorSignatureDataUrl: async (requestedTenantId: string) => {
+      calls.signatures.push(requestedTenantId);
+      return "data:image/png;base64,DIRECTOR";
+    },
   };
   const service = new ActaEntregaExportService(
     new ActaEntregaService(repository),
@@ -256,5 +261,19 @@ describe("ActaEntregaExportService per person", () => {
       (error: unknown) =>
         error instanceof NotFoundException && error.message === ACTA_ENTREGA_EXPORT_EMPTY_MESSAGE,
     );
+  });
+});
+
+describe("ActaEntregaExportService director signature", () => {
+  it("loads the director signature once per tenant and embeds it in every acta", async () => {
+    const { service, calls } = setup([record(1), record(2)]);
+
+    await service.exportZip({ search: null, deliveryMonth: null, tenantId: null }, adminUser);
+
+    assert.deepEqual(calls.signatures, [tenantId]);
+    assert.equal(calls.rendered[0]?.length, 2);
+    for (const html of calls.rendered[0] ?? []) {
+      assert.match(html, /data:image\/png;base64,DIRECTOR/);
+    }
   });
 });

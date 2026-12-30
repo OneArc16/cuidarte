@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 
 import { DatabaseModule } from "../../database/database.module";
 import { AuthModule } from "../auth/auth.module";
+import { EmpleadosModule } from "../empleados/empleados.module";
 import { TenantBrandingModule } from "../tenant-branding/tenant-branding.module";
 import { ActaEntregaExportService } from "./application/acta-entrega-export.service";
 import { ActaEntregaService } from "./application/acta-entrega.service";
@@ -16,7 +17,7 @@ import { PlaywrightActaEntregaPdfRenderer } from "./infrastructure/playwright-ac
 import { ActaEntregaController } from "./presentation/acta-entrega.controller";
 
 @Module({
-  imports: [AuthModule, DatabaseModule, TenantBrandingModule],
+  imports: [AuthModule, DatabaseModule, EmpleadosModule, TenantBrandingModule],
   controllers: [ActaEntregaController],
   providers: [
     ActaEntregaService,

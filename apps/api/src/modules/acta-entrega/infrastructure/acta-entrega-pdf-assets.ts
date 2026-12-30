@@ -1,9 +1,16 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { ConflictException, Injectable, InternalServerErrorException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
 
 import { getRequiredPdfLetterheadDataUrl } from "../../../common/pdf-letterhead";
+import { EmpleadosSignatureService } from "../../empleados/application/empleados-signature.service";
 import { TenantBrandingService } from "../../tenant-branding/application/tenant-branding.service";
 import { type ActaEntregaPdfAssets } from "../domain/acta-entrega-pdf.ports";
 
@@ -12,7 +19,31 @@ let cachedInstitutionalLogoDataUrl: string | null | undefined;
 
 @Injectable()
 export class FileActaEntregaPdfAssets implements ActaEntregaPdfAssets {
-  constructor(private readonly tenantBrandingService: TenantBrandingService) {}
+  constructor(
+    private readonly tenantBrandingService: TenantBrandingService,
+    private readonly empleadosSignatureService: EmpleadosSignatureService,
+  ) {}
+
+  /**
+   * Same source as the alimentacion formato: the tenant's active director signer. A missing
+   * signer or signature file leaves the line blank instead of blocking the download.
+   */
+  async getDirectorSignatureDataUrl(tenantId: string): Promise<string | null> {
+    try {
+      const { signature } =
+        await this.empleadosSignatureService.resolveTenantActiveDirectorSignature(tenantId);
+      const file = await this.empleadosSignatureService.readSignatureFile(signature);
+      const contentType = file.contentType === "image/jpg" ? "image/jpeg" : file.contentType;
+
+      return `data:${contentType};base64,${file.buffer.toString("base64")}`;
+    } catch (error) {
+      if (error instanceof BadRequestException || error instanceof NotFoundException) {
+        return null;
+      }
+
+      throw error;
+    }
+  }
 
   async getInstitutionalLogoDataUrl(): Promise<string | null> {
     if (cachedInstitutionalLogoDataUrl !== undefined) {

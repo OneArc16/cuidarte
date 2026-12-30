@@ -75,17 +75,25 @@ export class ActaEntregaExportService {
     }
 
     const tenantIds = [...new Set(records.map((record) => record.tenantId))];
-    const [profiles, institutionalLogoDataUrl, membreteDataUrl, tenantLogos] = await Promise.all([
-      this.actaEntregaRepository.findTenantPdfProfiles(tenantIds),
-      this.pdfAssets.getInstitutionalLogoDataUrl(),
-      this.pdfAssets.getMembreteDataUrl(),
-      Promise.all(
-        tenantIds.map(
-          async (tenantId) =>
-            [tenantId, await this.pdfAssets.getTenantLogoDataUrl(tenantId)] as const,
+    const [profiles, institutionalLogoDataUrl, membreteDataUrl, tenantLogos, directorSignatures] =
+      await Promise.all([
+        this.actaEntregaRepository.findTenantPdfProfiles(tenantIds),
+        this.pdfAssets.getInstitutionalLogoDataUrl(),
+        this.pdfAssets.getMembreteDataUrl(),
+        Promise.all(
+          tenantIds.map(
+            async (tenantId) =>
+              [tenantId, await this.pdfAssets.getTenantLogoDataUrl(tenantId)] as const,
+          ),
         ),
-      ),
-    ]);
+        Promise.all(
+          tenantIds.map(
+            async (tenantId) =>
+              [tenantId, await this.pdfAssets.getDirectorSignatureDataUrl(tenantId)] as const,
+          ),
+        ),
+      ]);
+    const directorSignatureByTenantId = new Map(directorSignatures);
     const profileByTenantId = new Map(profiles.map((profile) => [profile.id, profile]));
     const tenantLogoByTenantId = new Map(tenantLogos);
     const htmlDocuments = records.map((record) => {
@@ -105,6 +113,7 @@ export class ActaEntregaExportService {
         institutionalLogoDataUrl,
         membreteDataUrl,
         tenantLogoDataUrl: tenantLogoByTenantId.get(record.tenantId) ?? null,
+        directorSignatureDataUrl: directorSignatureByTenantId.get(record.tenantId) ?? null,
       });
     });
     const pdfs = await this.pdfRenderer.renderMany(htmlDocuments);

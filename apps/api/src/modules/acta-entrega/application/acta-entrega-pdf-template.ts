@@ -17,6 +17,7 @@ export type BuildActaEntregaPdfHtmlParams = {
   institutionalLogoDataUrl: string | null;
   membreteDataUrl: string | null;
   tenantLogoDataUrl: string | null;
+  directorSignatureDataUrl: string | null;
 };
 
 export function formatActaEntregaCityLabel(city: string | null, department: string | null): string {
@@ -50,7 +51,12 @@ export function buildActaEntregaPdfHtml({
   institutionalLogoDataUrl,
   membreteDataUrl,
   tenantLogoDataUrl,
+  directorSignatureDataUrl,
 }: BuildActaEntregaPdfHtmlParams): string {
+  const directorSignatureHtml =
+    directorSignatureDataUrl === null
+      ? ""
+      : `<img class="signature-image" src="${escapeHtml(directorSignatureDataUrl)}" alt="Firma del director" />`;
   const institutionalLogoHtml =
     institutionalLogoDataUrl === null
       ? `<div class="logo-fallback">Gobernación del Magdalena</div>`
@@ -117,9 +123,7 @@ export function buildActaEntregaPdfHtml({
       .value {
         display: block;
         padding: 1mm 2mm;
-        background: #dde3fb;
       }
-      .value--framed { border: 2px solid #111; }
       .box-title { padding: 1.5mm 2mm; font-weight: 700; font-size: 10px; }
       .box-body { padding: 0 2mm 2mm; }
       .box-body .value { min-height: 6mm; font-size: 12px; }
@@ -149,6 +153,15 @@ export function buildActaEntregaPdfHtml({
         border-top: 1px solid #111;
       }
       .signature-label { position: absolute; right: 0; bottom: 3mm; left: 0; }
+      .signature-image {
+        position: absolute;
+        bottom: 10mm;
+        left: 50%;
+        max-width: 60mm;
+        max-height: 22mm;
+        object-fit: contain;
+        transform: translateX(-50%);
+      }
     </style>
   </head>
   <body>
@@ -164,7 +177,7 @@ export function buildActaEntregaPdfHtml({
           formatActaEntregaCityLabel(data.tenantCity, data.tenantDepartment),
         )}</span></td></tr>
         <tr><td>Fecha:</td><td>${escapeHtml(formatActaEntregaPdfDate(data.deliveryDate))}</td></tr>
-        <tr><td>Lugar:</td><td><span class="value value--framed">${escapeHtml(
+        <tr><td>Lugar:</td><td><span class="value">${escapeHtml(
           data.tenantName.toUpperCase(),
         )}</span></td></tr>
         <tr><td>Beneficiado:</td><td><span class="value">${escapeHtml(
@@ -185,6 +198,7 @@ export function buildActaEntregaPdfHtml({
           <span class="signature-label">Firma del Beneficiado</span>
         </div>
         <div class="signature-cell">
+          ${directorSignatureHtml}
           <div class="signature-line"></div>
           <span class="signature-label">Firma del Director o quien entrega</span>
         </div>

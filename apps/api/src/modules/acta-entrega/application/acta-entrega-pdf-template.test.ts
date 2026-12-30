@@ -32,6 +32,7 @@ test("renders the header, rows, boxes and signature cells with formatted values"
     institutionalLogoDataUrl: "data:image/png;base64,AAA",
     membreteDataUrl: "data:image/png;base64,BBB",
     tenantLogoDataUrl: "data:image/png;base64,CCC",
+    directorSignatureDataUrl: null,
   });
 
   assert.match(html, /ACTA DE ENTREGA/);
@@ -54,10 +55,48 @@ test("escapes the description and preserves line breaks through CSS", () => {
     institutionalLogoDataUrl: null,
     membreteDataUrl: null,
     tenantLogoDataUrl: null,
+    directorSignatureDataUrl: null,
   });
 
   assert.match(html, /Línea 1\nLínea &lt;b&gt;2&lt;\/b&gt; &amp; &quot;más&quot;/);
   assert.doesNotMatch(html, /<b>2<\/b>/);
   assert.match(html, /white-space: pre-wrap/);
   assert.match(html, /Gobernación del Magdalena/);
+});
+
+test("uses plain value cells without the light-blue form background", () => {
+  const html = buildActaEntregaPdfHtml({
+    data,
+    institutionalLogoDataUrl: null,
+    membreteDataUrl: null,
+    tenantLogoDataUrl: null,
+    directorSignatureDataUrl: null,
+  });
+
+  assert.doesNotMatch(html, /#dde3fb/i);
+  assert.doesNotMatch(html, /value--framed/);
+});
+
+test("places the tenant director signature over the director line only", () => {
+  const withSignature = buildActaEntregaPdfHtml({
+    data,
+    institutionalLogoDataUrl: null,
+    membreteDataUrl: null,
+    tenantLogoDataUrl: null,
+    directorSignatureDataUrl: "data:image/png;base64,SIG",
+  });
+  const withoutSignature = buildActaEntregaPdfHtml({
+    data,
+    institutionalLogoDataUrl: null,
+    membreteDataUrl: null,
+    tenantLogoDataUrl: null,
+    directorSignatureDataUrl: null,
+  });
+
+  assert.match(
+    withSignature,
+    /<img class="signature-image" src="data:image\/png;base64,SIG" alt="Firma del director" \/>\s*<div class="signature-line"><\/div>\s*<span class="signature-label">Firma del Director o quien entrega<\/span>/,
+  );
+  assert.equal(withSignature.match(/signature-image"/g)?.length, 1);
+  assert.doesNotMatch(withoutSignature, /class="signature-image"/);
 });

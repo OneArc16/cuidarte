@@ -11,4 +11,6 @@ export type ActaEntregaPdfAssets = {
   getMembreteDataUrl(): Promise<string>;
   /** Returns the active tenant logo or null when the tenant has none. */
   getTenantLogoDataUrl(tenantId: string): Promise<string | null>;
+  /** Returns the tenant's active director signature or null when none is configured. */
+  getDirectorSignatureDataUrl(tenantId: string): Promise<string | null>;
 };
