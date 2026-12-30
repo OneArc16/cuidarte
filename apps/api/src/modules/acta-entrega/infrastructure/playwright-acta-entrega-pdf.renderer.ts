@@ -1,48 +1,67 @@
 import { Injectable, InternalServerErrorException } from "@nestjs/common";
-import { chromium, type Browser } from "playwright";
+import { chromium, type Browser, type Page } from "playwright";
 
 import playwrightEnv from "../../../common/playwright-env";
 import { type ActaEntregaPdfRenderer } from "../domain/acta-entrega-pdf.ports";
+import { mapWithConcurrency } from "../domain/map-with-concurrency";
+
+// Chromium serializes PDF printing per browser, so parallelism comes from separate browsers,
+// each reusing a single page.
+const PDF_RENDER_BROWSERS = 4;
+const MIN_DOCUMENTS_PER_BROWSER = 25;
 
 @Injectable()
 export class PlaywrightActaEntregaPdfRenderer implements ActaEntregaPdfRenderer {
   async renderMany(htmlDocuments: readonly string[]): Promise<Buffer[]> {
-    let browser: Browser | undefined;
+    const browserCount = Math.max(
+      1,
+      Math.min(PDF_RENDER_BROWSERS, Math.ceil(htmlDocuments.length / MIN_DOCUMENTS_PER_BROWSER)),
+    );
+    const browsers: Browser[] = [];
 
     try {
-      browser = await chromium.launch({
-        headless: true,
-        env: playwrightEnv.createPlaywrightLaunchEnv(),
-      });
-      const pdfs: Buffer[] = [];
+      const pages: Page[] = await Promise.all(
+        Array.from({ length: browserCount }, async () => {
+          const browser = await chromium.launch({
+            headless: true,
+            env: playwrightEnv.createPlaywrightLaunchEnv(),
+          });
 
-      for (const html of htmlDocuments) {
-        const page = await browser.newPage();
+          browsers.push(browser);
+
+          return browser.newPage();
+        }),
+      );
+      const idlePages = [...pages];
+
+      return await mapWithConcurrency(htmlDocuments, pages.length, async (html) => {
+        const page = idlePages.pop();
+
+        if (page === undefined) {
+          throw new Error("No idle page available for PDF rendering.");
+        }
 
         try {
           await page.setContent(html, { waitUntil: "load" });
-          pdfs.push(
-            Buffer.from(
-              await page.pdf({
-                format: "Letter",
-                printBackground: true,
-                preferCSSPageSize: true,
-                margin: { top: "0", right: "0", bottom: "0", left: "0" },
-              }),
-            ),
+
+          return Buffer.from(
+            await page.pdf({
+              format: "Letter",
+              printBackground: true,
+              preferCSSPageSize: true,
+              margin: { top: "0", right: "0", bottom: "0", left: "0" },
+            }),
           );
         } finally {
-          await page.close();
+          idlePages.push(page);
         }
-      }
-
-      return pdfs;
+      });
     } catch (error) {
       throw new InternalServerErrorException("No fue posible generar las actas de entrega.", {
         cause: error,
       });
     } finally {
-      await browser?.close();
+      await Promise.all(browsers.map((browser) => browser.close()));
     }
   }
 }

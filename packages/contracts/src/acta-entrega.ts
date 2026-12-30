@@ -102,7 +102,7 @@ export const actaEntregaCategoriaResponseSchema = z.object({
 
 // Actas de entrega
 
-export const ACTA_ENTREGA_EXPORT_MAX_RECORDS = 500;
+export const ACTA_ENTREGA_EXPORT_MAX_RECORDS = 3000;
 export const ACTA_ENTREGA_EXPORT_EMPTY_MESSAGE = "No hay actas de entrega para descargar.";
 export const ACTA_ENTREGA_EXPORT_TOO_MANY_MESSAGE =
   "Hay demasiadas actas para descargar a la vez. Filtra por mes o centro.";
