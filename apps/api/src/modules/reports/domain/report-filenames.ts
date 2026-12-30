@@ -58,7 +58,9 @@ export function buildReportZipFilename(input: {
   const prefix =
     input.type === "FORMATOS_ENTREGA_ALIMENTACION"
       ? "FORMATOS_ENTREGA_ALIMENTACION"
-      : "ACTAS_SESIONES_GRUPALES";
+      : input.type === "ACTAS_ENTREGA"
+        ? "ACTAS_ENTREGA"
+        : "ACTAS_SESIONES_GRUPALES";
 
   return limitZipFilename(
     [

@@ -119,6 +119,7 @@ export const alimentacionOrganizer = pgEnum("alimentacion_organizer", [
 export const reportType = pgEnum("report_type", [
   "ACTAS_SESIONES_GRUPALES",
   "FORMATOS_ENTREGA_ALIMENTACION",
+  "ACTAS_ENTREGA",
 ]);
 export const reportStatus = pgEnum("report_status", [
   "pending",

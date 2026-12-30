@@ -11,6 +11,7 @@ export const reportAccessRoleValues = [
 export const reportTypeValues = [
   "ACTAS_SESIONES_GRUPALES",
   "FORMATOS_ENTREGA_ALIMENTACION",
+  "ACTAS_ENTREGA",
 ] as const;
 
 export const reportStatusValues = [
@@ -289,6 +290,10 @@ export function buildReportFilterKey(
   type: ReportType,
   filters: ReportActivityFilters | null | undefined,
 ): string {
+  if (type === "ACTAS_ENTREGA") {
+    return filters?.search?.trim() ?? "";
+  }
+
   if (type !== "ACTAS_SESIONES_GRUPALES") {
     return "";
   }

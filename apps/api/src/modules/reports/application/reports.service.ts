@@ -11,6 +11,7 @@ import {
 } from "@cuidarte/contracts";
 import {
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -20,6 +21,7 @@ import {
 } from "@nestjs/common";
 
 import { getEnv } from "../../../config/env";
+import { canExportActaEntrega } from "../../acta-entrega/domain/actas-entrega.policy";
 import { ReportJobsQueue, type ReportJobAttemptContext } from "./report-jobs.queue";
 import { REPORT_ARCHIVE_WRITER, type ReportArchiveWriter } from "../domain/report-archive-writer";
 import { REPORT_FILES_STORAGE, type ReportFilesStorage } from "../domain/report-files.storage";
@@ -34,6 +36,7 @@ import {
 import { type ReportSource, type ReportJobRecord } from "../domain/report.types";
 import { REPORTS_REPOSITORY, type ReportsRepository } from "../domain/reports.repository";
 import { ActividadesGrupalesReportSource } from "../infrastructure/actividades-grupales-report.source";
+import { ActaEntregaReportSource } from "../infrastructure/acta-entrega-report.source";
 import { AlimentacionReportSource } from "../infrastructure/alimentacion-report.source";
 
 const READY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -51,6 +54,7 @@ export class ReportsService implements OnModuleInit {
     private readonly archiveWriter: ReportArchiveWriter,
     private readonly alimentacionSource: AlimentacionReportSource,
     private readonly actividadesSource: ActividadesGrupalesReportSource,
+    private readonly actasEntregaSource: ActaEntregaReportSource,
     private readonly queue: ReportJobsQueue,
   ) {
     this.queue.registerProcessor((reportId, context) => this.processReport(reportId, context));
@@ -74,6 +78,7 @@ export class ReportsService implements OnModuleInit {
   }
 
   async getAvailability(query: ReportAvailabilityQuery, actor: AuthUser) {
+    assertCanAccessReportType(query.type, actor);
     const scope = await this.resolveScope(actor, query.tenantId);
     const source = this.resolveSource(query.type);
     const availability = await source.count(scope, query.period);
@@ -86,12 +91,18 @@ export class ReportsService implements OnModuleInit {
 
   async createReport(command: CreateReportRequest, actor: AuthUser): Promise<ReportJob> {
     assertCanExportReports(actor);
+    assertCanAccessReportType(command.type, actor);
     const scope = await this.resolveScope(actor, command.tenantId);
     const source = this.resolveSource(command.type);
     const activityFilters =
       command.type === "ACTAS_SESIONES_GRUPALES"
         ? normalizeReportActivityFilters(command.filters)
-        : EMPTY_REPORT_ACTIVITY_FILTERS;
+        : command.type === "ACTAS_ENTREGA"
+          ? {
+              ...EMPTY_REPORT_ACTIVITY_FILTERS,
+              search: command.filters?.search?.trim() || null,
+            }
+          : EMPTY_REPORT_ACTIVITY_FILTERS;
     const filterKey = buildReportFilterKey(command.type, activityFilters);
     const availability = await source.count(scope, command.period, activityFilters);
 
@@ -198,6 +209,7 @@ export class ReportsService implements OnModuleInit {
   }> {
     assertCanExportReports(actor);
     const report = await this.findPermittedReport(reportId, actor);
+    assertCanAccessReportType(report.type, actor);
 
     if (report.status !== "ready" || report.storageKey === null || report.expiresAt === null) {
       throw new ConflictException("El reporte no esta listo para descargar.");
@@ -464,9 +476,14 @@ export class ReportsService implements OnModuleInit {
   }
 
   private resolveSource(type: ReportType): ReportSource {
-    return type === "FORMATOS_ENTREGA_ALIMENTACION"
-      ? this.alimentacionSource
-      : this.actividadesSource;
+    switch (type) {
+      case "FORMATOS_ENTREGA_ALIMENTACION":
+        return this.alimentacionSource;
+      case "ACTAS_ENTREGA":
+        return this.actasEntregaSource;
+      default:
+        return this.actividadesSource;
+    }
   }
 
   private toResponseJob(report: ReportJobRecord): ReportJob {
@@ -508,6 +525,13 @@ const EMPTY_REPORT_ACTIVITY_FILTERS: ReportJobRecord["activityFilters"] = {
   activityTypeId: null,
   organizer: null,
 };
+
+/** ACTAS_ENTREGA also needs the module's own export permission of the real requester. */
+function assertCanAccessReportType(type: ReportType, actor: AuthUser): void {
+  if (type === "ACTAS_ENTREGA" && !canExportActaEntrega(actor)) {
+    throw new ForbiddenException("No tienes permisos para descargar actas de entrega.");
+  }
+}
 
 function normalizeReportActivityFilters(
   filters: CreateReportRequest["filters"],

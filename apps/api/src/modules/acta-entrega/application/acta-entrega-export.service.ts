@@ -15,12 +15,6 @@ import {
 import JSZip from "jszip";
 
 import {
-  ACTA_ENTREGA_PDF_ASSETS,
-  ACTA_ENTREGA_PDF_RENDERER,
-  type ActaEntregaPdfAssets,
-  type ActaEntregaPdfRenderer,
-} from "../domain/acta-entrega-pdf.ports";
-import {
   buildActaEntregaPersonZipFilename,
   buildActaEntregaZipFilename,
   buildActaEntregaZipLayout,
@@ -30,7 +24,7 @@ import {
   type ActaEntregaRepository,
 } from "../domain/acta-entrega.repository";
 import { canExportActaEntrega } from "../domain/actas-entrega.policy";
-import { buildActaEntregaPdfHtml } from "./acta-entrega-pdf-template";
+import { ActaEntregaPdfDocumentsService } from "./acta-entrega-pdf-documents.service";
 import { ActaEntregaService } from "./acta-entrega.service";
 
 export type ExportedActasEntregaZip = {
@@ -45,10 +39,7 @@ export class ActaEntregaExportService {
     private readonly actaEntregaService: ActaEntregaService,
     @Inject(ACTA_ENTREGA_REPOSITORY)
     private readonly actaEntregaRepository: ActaEntregaRepository,
-    @Inject(ACTA_ENTREGA_PDF_RENDERER)
-    private readonly pdfRenderer: ActaEntregaPdfRenderer,
-    @Inject(ACTA_ENTREGA_PDF_ASSETS)
-    private readonly pdfAssets: ActaEntregaPdfAssets,
+    private readonly pdfDocuments: ActaEntregaPdfDocumentsService,
   ) {}
 
   async exportZip(
@@ -75,49 +66,13 @@ export class ActaEntregaExportService {
     }
 
     const tenantIds = [...new Set(records.map((record) => record.tenantId))];
-    const [profiles, institutionalLogoDataUrl, membreteDataUrl, tenantLogos, directorSignatures] =
-      await Promise.all([
-        this.actaEntregaRepository.findTenantPdfProfiles(tenantIds),
-        this.pdfAssets.getInstitutionalLogoDataUrl(),
-        this.pdfAssets.getMembreteDataUrl(),
-        Promise.all(
-          tenantIds.map(
-            async (tenantId) =>
-              [tenantId, await this.pdfAssets.getTenantLogoDataUrl(tenantId)] as const,
-          ),
-        ),
-        Promise.all(
-          tenantIds.map(
-            async (tenantId) =>
-              [tenantId, await this.pdfAssets.getDirectorSignatureDataUrl(tenantId)] as const,
-          ),
-        ),
-      ]);
-    const directorSignatureByTenantId = new Map(directorSignatures);
-    const profileByTenantId = new Map(profiles.map((profile) => [profile.id, profile]));
-    const tenantLogoByTenantId = new Map(tenantLogos);
-    const htmlDocuments = records.map((record) => {
-      const profile = profileByTenantId.get(record.tenantId);
-
-      return buildActaEntregaPdfHtml({
-        data: {
-          documentNumber: record.documentNumber,
-          fullName: record.fullName,
-          categoriaName: record.categoriaName,
-          deliveryDate: record.deliveryDate,
-          description: record.description,
-          tenantName: profile?.name ?? record.tenantName,
-          tenantCity: profile?.city ?? null,
-          tenantDepartment: profile?.department ?? null,
-        },
-        institutionalLogoDataUrl,
-        membreteDataUrl,
-        tenantLogoDataUrl: tenantLogoByTenantId.get(record.tenantId) ?? null,
-        directorSignatureDataUrl: directorSignatureByTenantId.get(record.tenantId) ?? null,
-      });
-    });
-    const pdfs = await this.pdfRenderer.renderMany(htmlDocuments);
     const layout = buildActaEntregaZipLayout(records);
+    const pdfs: Buffer[] = [];
+
+    for await (const document of this.pdfDocuments.generate(records, records.length)) {
+      pdfs.push(document.buffer);
+    }
+
     const singlePersonPdf = adultoMayorId !== null && records.length === 1 ? pdfs[0] : undefined;
     const zip = new JSZip();
 

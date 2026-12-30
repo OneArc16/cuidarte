@@ -3,6 +3,7 @@ import { CheckCircle2, Download, History, XCircle } from "lucide-react";
 import { useState } from "react";
 import { type ReportJob, type ReportStatus, type ReportType } from "@cuidarte/contracts";
 
+import { describeReportType, formatReportType } from "../lib/report-type-labels";
 import { useReportDownloads } from "../model/report-downloads-context";
 import { useReportsListQuery } from "../model/reports-queries";
 import "../reports.css";
@@ -44,10 +45,7 @@ export function ReportHistoryButton({
             <div>
               <Dialog.Title>Historial de descargas</Dialog.Title>
               <Dialog.Description>
-                {type === "ACTAS_SESIONES_GRUPALES"
-                  ? "Actas de sesiones grupales"
-                  : "Formatos de entrega de alimentos"}{" "}
-                · {period}
+                {describeReportType(type)} · {period}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -143,9 +141,6 @@ function HistoryRow({
   );
 }
 
-function formatReportType(type: ReportType) {
-  return type === "ACTAS_SESIONES_GRUPALES" ? "Actas de sesiones" : "Formatos de alimentos";
-}
 function formatStatus(status: ReportStatus) {
   return {
     pending: "Pendiente",

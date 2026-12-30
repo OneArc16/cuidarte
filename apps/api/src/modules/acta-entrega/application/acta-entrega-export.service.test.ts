@@ -16,6 +16,7 @@ import {
 } from "../domain/acta-entrega-pdf.ports";
 import { type ActaEntregaRepository } from "../domain/acta-entrega.repository";
 import { type ActaEntregaRecord } from "../domain/acta-entrega.types";
+import { ActaEntregaPdfDocumentsService } from "./acta-entrega-pdf-documents.service";
 import { ActaEntregaExportService } from "./acta-entrega-export.service";
 import { ActaEntregaService } from "./acta-entrega.service";
 
@@ -84,8 +85,7 @@ function setup(records: ActaEntregaRecord[]) {
   const service = new ActaEntregaExportService(
     new ActaEntregaService(repository),
     repository,
-    renderer,
-    assets,
+    new ActaEntregaPdfDocumentsService(repository, renderer, assets),
   );
 
   return { service, calls };

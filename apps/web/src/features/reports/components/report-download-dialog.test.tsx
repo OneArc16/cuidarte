@@ -64,6 +64,21 @@ function StaticTasks() {
   );
 }
 
+function ActasEntregaTask() {
+  const { registerTask } = useReportDownloads();
+
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        registerTask({ ...northTask, reportId: "report-actas", type: "ACTAS_ENTREGA" })
+      }
+    >
+      Cargar acta entrega
+    </button>
+  );
+}
+
 function renderHarness(children: ReactNode = <StaticTasks />) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
@@ -93,6 +108,16 @@ describe("ReportDownloadDialog", () => {
     expect(within(dialog).getByText(/Sede Centro/)).toBeInTheDocument();
     expect(screen.getByText(/37%/)).toBeInTheDocument();
     expect(screen.getByText(/0%/)).toBeInTheDocument();
+  });
+
+  it("labels actas de entrega tasks", async () => {
+    const user = userEvent.setup();
+    renderHarness(<ActasEntregaTask />);
+
+    await user.click(screen.getByRole("button", { name: "Cargar acta entrega" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Descargas de reportes" });
+    expect(within(dialog).getByText(/Actas de entrega/)).toBeInTheDocument();
   });
 
   it("minimizes the modal without removing its tasks and reopens it", async () => {

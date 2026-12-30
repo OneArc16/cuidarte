@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 
 import { DatabaseModule } from "../../database/database.module";
+import { ActaEntregaModule } from "../acta-entrega/acta-entrega.module";
 import { ActividadesGrupalesModule } from "../actividades-grupales/actividades-grupales.module";
 import { AlimentacionModule } from "../alimentacion/alimentacion.module";
 import { AuthModule } from "../auth/auth.module";
@@ -18,6 +19,7 @@ import { REPORT_FILES_STORAGE } from "./domain/report-files.storage";
 import { REPORTS_REPOSITORY } from "./domain/reports.repository";
 import { REPORTS_ANALYTICS_EXPORTS_REPOSITORY } from "./domain/reports-analytics-export.types";
 import { REPORTS_DASHBOARD_REPOSITORY } from "./domain/reports-dashboard.repository";
+import { ActaEntregaReportSource } from "./infrastructure/acta-entrega-report.source";
 import { ActividadesGrupalesReportSource } from "./infrastructure/actividades-grupales-report.source";
 import { AlimentacionReportSource } from "./infrastructure/alimentacion-report.source";
 import { DrizzleReportsRepository } from "./infrastructure/drizzle-reports.repository";
@@ -32,6 +34,7 @@ import { ReportsController } from "./presentation/reports.controller";
     AuthModule,
     DatabaseModule,
     AlimentacionModule,
+    ActaEntregaModule,
     ActividadesGrupalesModule,
     TenantBrandingModule,
   ],
@@ -47,6 +50,7 @@ import { ReportsController } from "./presentation/reports.controller";
     ReportsAnalyticsExportQueue,
     AlimentacionReportSource,
     ActividadesGrupalesReportSource,
+    ActaEntregaReportSource,
     {
       provide: REPORTS_REPOSITORY,
       useClass: DrizzleReportsRepository,

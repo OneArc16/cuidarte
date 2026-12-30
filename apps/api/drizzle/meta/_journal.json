@@ -547,6 +547,13 @@
       "when": 1798742208806,
       "tag": "0077_actas_entrega_export_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798828608806,
+      "tag": "0078_actas_entrega_report_type",
+      "breakpoints": true
     }
   ]
 }

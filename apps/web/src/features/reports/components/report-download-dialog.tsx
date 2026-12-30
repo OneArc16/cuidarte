@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { formatReportType } from "../lib/report-type-labels";
 import { useReportDownloads, type ReportDownloadTask } from "../model/report-downloads-context";
 import "../reports.css";
 
@@ -221,10 +222,6 @@ function formatProgressLabel(task: ReportDownloadTask, progress: number | null):
   }
 
   return `${progress}% · ${task.processedDocuments}/${task.totalDocuments}`;
-}
-
-function formatReportType(type: ReportDownloadTask["type"]): string {
-  return type === "ACTAS_SESIONES_GRUPALES" ? "Actas de sesiones" : "Formatos de alimentos";
 }
 
 type ReportTaskDisplayStatus = ReportDownloadTask["status"] | "preparing" | "downloading";

@@ -61,6 +61,17 @@ describe("report-filenames", () => {
     );
   });
 
+  it("builds the zip name for actas de entrega", () => {
+    assert.equal(
+      buildReportZipFilename({
+        type: "ACTAS_ENTREGA",
+        tenantName: "Centro Vida Bogotá",
+        period: "ALL",
+      }),
+      "ACTAS_ENTREGA_CENTRO_VIDA_BOGOTA_TODOS.zip",
+    );
+  });
+
   it("deduplicates repeated filenames", () => {
     const used = new Set<string>();
 

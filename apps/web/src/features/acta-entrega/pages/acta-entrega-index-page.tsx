@@ -1,10 +1,13 @@
 import { type AuthUser } from "@cuidarte/contracts";
-import { Download, LoaderCircle, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { type Navigate } from "@/app/hooks/use-app-navigation";
 import { downloadBlob } from "@/features/alimentacion/lib/download-file";
+import { ReportExportButton } from "@/features/reports/components/report-export-button";
+import { ReportHistoryButton } from "@/features/reports/components/report-history-button";
+import { canExportReports } from "@/features/reports/lib/reports-permissions";
 
 import { downloadActasEntregaZip } from "../api/acta-entrega-api";
 import { ActaEntregaTable } from "../components/acta-entrega-table";
@@ -60,16 +63,12 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
   });
   const deleteMutation = useDeleteActasEntregaMutation();
   const canExportActas = canExportActaEntrega(user);
-  const [isDownloading, setIsDownloading] = useState(false);
   const [downloadingAdultoMayorId, setDownloadingAdultoMayorId] = useState<string | null>(null);
-  const hasActas = (actasQuery.data?.actas.length ?? 0) > 0;
+  const canExportReportsZip = canExportReports(user) && canExportActas;
+  const reportPeriod = effectiveDeliveryMonth ?? "ALL";
 
-  async function handleDownloadActas(adultoMayorId: string | null = null) {
-    if (adultoMayorId === null) {
-      setIsDownloading(true);
-    } else {
-      setDownloadingAdultoMayorId(adultoMayorId);
-    }
+  async function handleDownloadActas(adultoMayorId: string) {
+    setDownloadingAdultoMayorId(adultoMayorId);
 
     try {
       const file = await downloadActasEntregaZip({
@@ -85,11 +84,7 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
         resolveActaEntregaApiError(error) ?? "No fue posible descargar las actas de entrega.",
       );
     } finally {
-      if (adultoMayorId === null) {
-        setIsDownloading(false);
-      } else {
-        setDownloadingAdultoMayorId(null);
-      }
+      setDownloadingAdultoMayorId(null);
     }
   }
 
@@ -127,22 +122,20 @@ export function ActaEntregaIndexPage({ navigate, user }: ActaEntregaIndexPagePro
         showTenantFilter={showTenantFilter}
         tenantOptions={tenantOptionsQuery.data?.tenants ?? []}
         exportButton={
-          canExportActas ? (
+          canExportReportsZip ? (
             <div className="module-report-actions">
-              <button
+              <ReportExportButton
                 className="alimentacion-zip-action"
-                type="button"
-                aria-label="Descargar actas"
-                data-tooltip="Descargar actas"
-                disabled={isDownloading || !hasActas}
-                onClick={() => void handleDownloadActas()}
-              >
-                {isDownloading ? (
-                  <LoaderCircle className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download aria-hidden="true" />
-                )}
-              </button>
+                filters={{ search, activityTypeId: null, organizer: null }}
+                period={reportPeriod}
+                tenantId={listTenantId}
+                type="ACTAS_ENTREGA"
+              />
+              <ReportHistoryButton
+                period={reportPeriod}
+                tenantId={listTenantId}
+                type="ACTAS_ENTREGA"
+              />
             </div>
           ) : undefined
         }

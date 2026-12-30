@@ -339,28 +339,30 @@ describe("acta de entrega flow", () => {
     await waitFor(() => expect(payload).toEqual({ recordIds: [actaEntregaFixture.id] }));
   });
 
-  it("hides the download button for users without export permission", async () => {
+  it("hides the bulk export for users without export permission", async () => {
     renderWithProviders(
       <Harness initialPath="/actas-entrega" user={auditorUserFixtureForActas} visited={[]} />,
     );
 
     expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Descargar actas" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exportar ZIP" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ver historial de descargas" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("downloads the zip with the current filters", async () => {
-    const requestedUrls: string[] = [];
+  it("requests the async ACTAS_ENTREGA report with the current filters", async () => {
+    const requestedBodies: unknown[] = [];
+    let syncExports = 0;
 
     server.use(
-      http.get(`${BASE}/export.zip`, ({ request }) => {
-        requestedUrls.push(request.url);
-
-        return new HttpResponse("zip", {
-          headers: {
-            "Content-Type": "application/zip",
-            "Content-Disposition": 'attachment; filename="actas-entrega-2026-04.zip"',
-          },
-        });
+      http.get(`${BASE}/export.zip`, () => {
+        syncExports += 1;
+        return new HttpResponse("zip");
+      }),
+      http.post("http://localhost:3001/api/reports", async ({ request }) => {
+        requestedBodies.push(await request.json());
+        return HttpResponse.json({ message: "stop" }, { status: 400 });
       }),
     );
     renderWithProviders(
@@ -370,46 +372,24 @@ describe("acta de entrega flow", () => {
     expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Buscar por nombre o documento"), "Rosa");
 
-    const button = screen.getByRole("button", { name: "Descargar actas" });
+    const button = screen.getByRole("button", { name: "Exportar ZIP" });
 
-    expect(button).toHaveAttribute("data-tooltip", "Descargar actas");
+    expect(button).toHaveClass("alimentacion-zip-action");
+    expect(screen.getByRole("button", { name: "Ver historial de descargas" })).toBeInTheDocument();
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
 
-    await waitFor(() => expect(requestedUrls).toHaveLength(1));
-
-    const url = new URL(requestedUrls[0] ?? "");
-
-    expect(url.searchParams.get("search")).toBe("Rosa");
-    expect(url.searchParams.get("deliveryMonth")).toMatch(/^\d{4}-\d{2}$/);
+    await waitFor(() => expect(requestedBodies).toHaveLength(1));
+    expect(requestedBodies[0]).toMatchObject({
+      type: "ACTAS_ENTREGA",
+      period: expect.stringMatching(/^\d{4}-\d{2}$/),
+      tenantId: adminUserFixtureForActas.tenantId,
+      filters: { search: "Rosa" },
+    });
+    expect(syncExports).toBe(0);
   });
 
-  it("shows the server error when the download fails", async () => {
-    const errorSpy = vi.spyOn(toast, "error");
-
-    server.use(
-      http.get(`${BASE}/export.zip`, () =>
-        HttpResponse.json({ message: "No hay actas de entrega para descargar." }, { status: 404 }),
-      ),
-    );
-    renderWithProviders(
-      <Harness initialPath="/actas-entrega" user={adminUserFixtureForActas} visited={[]} />,
-    );
-
-    expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
-
-    const button = screen.getByRole("button", { name: "Descargar actas" });
-
-    await waitFor(() => expect(button).toBeEnabled());
-    await userEvent.click(button);
-
-    await waitFor(() =>
-      expect(errorSpy).toHaveBeenCalledWith("No hay actas de entrega para descargar."),
-    );
-    errorSpy.mockRestore();
-  });
-
-  it("downloads the actas of one person from its row and styles the bulk button like alimentacion", async () => {
+  it("downloads the actas of one person from its row", async () => {
     const requestedUrls: string[] = [];
 
     server.use(
@@ -430,10 +410,6 @@ describe("acta de entrega flow", () => {
     );
 
     expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Descargar actas" })).toHaveClass(
-      "alimentacion-zip-action",
-    );
-
     const personButton = screen.getByRole("button", {
       name: `Descargar actas de ${actaEntregaFixture.fullName}`,
     });

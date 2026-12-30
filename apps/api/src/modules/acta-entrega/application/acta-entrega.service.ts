@@ -70,6 +70,23 @@ export class ActaEntregaService {
     });
   }
 
+  /**
+   * Records of one tenant for background jobs, whose synthetic actor carries no
+   * permissions. The caller (reports pipeline) already authorized the requester.
+   */
+  async findRecordsForTenant(query: {
+    tenantId: string;
+    deliveryMonth: string | null;
+    search: string | null;
+  }): Promise<ActaEntregaRecord[]> {
+    return await this.actaEntregaRepository.findMany({
+      search: query.search,
+      deliveryMonth: query.deliveryMonth,
+      tenantId: query.tenantId,
+      scope: { type: "tenant", tenantId: query.tenantId },
+    });
+  }
+
   async listTenantOptions(actor: AuthUser): Promise<ActaEntregaTenantOption[]> {
     this.ensureCanAccess(actor);
 

@@ -138,6 +138,106 @@ describe("ReportsService job recovery", () => {
   });
 });
 
+describe("ReportsService ACTAS_ENTREGA", () => {
+  const withExport: NonNullable<AuthUser["permissions"]> = [
+    "reportes.view",
+    "reportes.export",
+    "actas_entrega.export",
+  ];
+  const request = {
+    type: "ACTAS_ENTREGA" as const,
+    period: "2026-12",
+    tenantId: actor.tenantId,
+    filters: { search: "  Maria  ", activityTypeId: null, organizer: null },
+  };
+
+  it("dispatches to the actas de entrega source and stores only the trimmed search", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+
+    await harness.service.createReport(request, { ...actor, permissions: withExport });
+
+    assert.equal(harness.actasEntregaSource.countCalls.length, 1);
+    assert.equal(harness.alimentacionSource.countCalls.length, 0);
+    assert.equal(harness.actividadesSource.countCalls.length, 0);
+    const job = harness.repository.createdJobs[0];
+    assert.deepEqual(job?.activityFilters, {
+      search: "Maria",
+      activityTypeId: null,
+      organizer: null,
+    });
+    assert.equal(job?.filterKey, "Maria");
+    assert.match(String(job?.downloadFilename), /^ACTAS_ENTREGA_/);
+  });
+
+  it("drops activity filters that do not apply to actas de entrega", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+
+    await harness.service.createReport(
+      {
+        ...request,
+        filters: {
+          search: null,
+          activityTypeId: "33333333-3333-4333-8333-333333333333",
+          organizer: "director",
+        },
+      },
+      { ...actor, permissions: withExport },
+    );
+
+    assert.deepEqual(harness.repository.createdJobs[0]?.activityFilters, {
+      search: null,
+      activityTypeId: null,
+      organizer: null,
+    });
+  });
+
+  it("denies creation without actas_entrega.export even with reportes.export", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+
+    await assert.rejects(
+      () =>
+        harness.service.createReport(request, {
+          ...actor,
+          permissions: ["reportes.view", "reportes.export"],
+        }),
+      (error: unknown) =>
+        error instanceof ForbiddenException &&
+        error.message === "No tienes permisos para descargar actas de entrega.",
+    );
+    assert.equal(harness.repository.createdJobs.length, 0);
+  });
+
+  it("denies availability and download without actas_entrega.export", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+    const viewer: AuthUser = { ...actor, permissions: ["reportes.view", "reportes.export"] };
+
+    await assert.rejects(
+      () =>
+        harness.service.getAvailability(
+          { type: "ACTAS_ENTREGA", period: "2026-12", tenantId: actor.tenantId },
+          viewer,
+        ),
+      ForbiddenException,
+    );
+
+    harness.report.type = "ACTAS_ENTREGA";
+    await assert.rejects(() => harness.service.downloadReport(harness.report.id, viewer), {
+      message: "No tienes permisos para descargar actas de entrega.",
+    });
+  });
+
+  it("does not require actas_entrega.export for other report types", async () => {
+    const harness = createHarness({ documents: ["uno.pdf"] });
+
+    await harness.service.createReport(
+      { type: "FORMATOS_ENTREGA_ALIMENTACION", period: "2026-08", tenantId: actor.tenantId },
+      { ...actor, permissions: ["reportes.view", "reportes.export"] },
+    );
+
+    assert.equal(harness.repository.createdJobs.length, 1);
+  });
+});
+
 type HarnessOptions = {
   documents: string[];
   initialStatus?: ReportStatus;
@@ -159,6 +259,7 @@ function createHarness(options: HarnessOptions) {
   const writer = new InMemoryArchiveWriter(options.writerError ?? null);
   const alimentacionSource = new StaticReportSource(options.documents);
   const actividadesSource = new StaticReportSource(options.documents);
+  const actasEntregaSource = new StaticReportSource(options.documents);
   const queue = new InMemoryReportJobsQueue();
   const service = new ReportsService(
     repository,
@@ -166,6 +267,7 @@ function createHarness(options: HarnessOptions) {
     writer,
     alimentacionSource as never,
     actividadesSource as never,
+    actasEntregaSource as never,
     queue as never,
   );
 
@@ -176,6 +278,9 @@ function createHarness(options: HarnessOptions) {
     writer,
     queue,
     service,
+    actasEntregaSource,
+    alimentacionSource,
+    actividadesSource,
   };
 }
 
@@ -226,7 +331,10 @@ class InMemoryReportsRepository implements ReportsRepository {
     return this.duplicateReport;
   }
 
-  async createJob(): Promise<ReportJobRecord> {
+  readonly createdJobs: Array<Record<string, unknown>> = [];
+
+  async createJob(command: unknown): Promise<ReportJobRecord> {
+    this.createdJobs.push(command as Record<string, unknown>);
     return this.report;
   }
 
@@ -392,9 +500,12 @@ class InMemoryArchiveWriter implements ReportArchiveWriter {
 }
 
 class StaticReportSource implements ReportSource {
+  readonly countCalls: unknown[][] = [];
+
   constructor(private readonly filenames: string[]) {}
 
-  async count() {
+  async count(...args: unknown[]) {
+    this.countCalls.push(args);
     return {
       tenantId: actor.tenantId!,
       tenantName: "Centro Demo",
