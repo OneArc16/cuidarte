@@ -177,9 +177,6 @@ export function ActaEntregaTable({
 
               const isExpanded = expandedGroupIds.has(group.id);
               const detailRowsRegionId = `acta-entrega-registros-${group.id}`;
-              const categoriaNames = [
-                ...new Set(group.records.map((record) => record.categoriaName)),
-              ].join(", ");
               const deletableRecords = group.records.filter((record) => record.canDelete);
               const selectedIds = deletableRecords
                 .filter((record) => selectedRecordIds.has(record.id))
@@ -207,10 +204,8 @@ export function ActaEntregaTable({
                     <td className="alimentacion-cell-dias-entregados">
                       <strong>{group.records.length}</strong>
                     </td>
-                    <td>{categoriaNames}</td>
-                    <td className="acta-entrega-cell-description" title={latestRecord.description}>
-                      {latestRecord.description}
-                    </td>
+                    <td aria-label="Ver categorías en el detalle" />
+                    <td aria-label="Ver descripciones en el detalle" />
                     {showTenantColumn ? <td>{group.tenantName}</td> : null}
                     <td>
                       <div className="alimentacion-table-row-actions">

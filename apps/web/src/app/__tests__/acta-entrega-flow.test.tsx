@@ -77,7 +77,14 @@ describe("acta de entrega flow", () => {
     );
 
     expect(await screen.findByText(actaEntregaFixture.fullName)).toBeInTheDocument();
-    expect(screen.getByText(actaEntregaFixture.categoriaName)).toBeInTheDocument();
+    expect(screen.queryByText(actaEntregaFixture.categoriaName)).not.toBeInTheDocument();
+    expect(screen.queryByText(actaEntregaFixture.description)).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: `Mostrar actas de ${actaEntregaFixture.fullName}` }),
+    );
+
+    expect(await screen.findByText(actaEntregaFixture.categoriaName)).toBeInTheDocument();
     expect(screen.getByText(actaEntregaFixture.description)).toBeInTheDocument();
 
     const addButton = screen.getByRole("button", { name: "Agregar acta de entrega" });
@@ -283,13 +290,15 @@ describe("acta de entrega flow", () => {
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText(actaEntregaFixture.description)).not.toBeInTheDocument();
+    expect(screen.queryByText("Paseo al parque")).not.toBeInTheDocument();
+    expect(screen.queryByText("Salida de campo")).not.toBeInTheDocument();
 
     await user.click(trigger);
 
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText(actaEntregaFixture.description)).toBeInTheDocument();
-    expect(screen.getAllByText("Paseo al parque")).toHaveLength(2);
-    expect(screen.getAllByText("Salida de campo").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Paseo al parque")).toHaveLength(1);
+    expect(screen.getAllByText("Salida de campo")).toHaveLength(1);
     expect(
       screen.getByRole("button", {
         name: `Editar acta de ${actaEntregaFixture.fullName} del día 2026-12-20`,
